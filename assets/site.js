@@ -141,8 +141,8 @@ function renderHero() {
     figure(verified, data.candidates.length, '个候选算法已由 CryptVerify 完成验证'),
     figure(ours, 0, '项 CryptVerify 的发现'),
     figure(theirs, 0, '项同行公开的发现'),
-    figure(findings.length, 0, '项发现合计（同一项多方报告只算一条）'),
-    figure(findings.filter((finding) => data.missed[finding.missed?.kind]?.group === 'escaped').length, 0, '项漏判（证明覆盖范围内，验证后仍出现的问题）'));
+    figure(findings.length, 0, '项发现合计（同一项多方报告只算一条）'));
+  const escaped = findings.filter((finding) => data.missed[finding.missed?.kind]?.group === 'escaped').length;
   $('classes').replaceChildren(...ORDER.map((cls) => {
     const number = count(findings, cls);
     const extra = cls === 'first' ? `占 CryptVerify 全部发现的 ${percent(number, ours)}`
@@ -153,7 +153,16 @@ function renderHero() {
       el('span', {class: 'extra'}, extra),
       el('p', {}, CLASSES[cls].note),
       el('span', {class: 'go'}, '查看这些发现 →'));
-  }));
+  }),
+  // Beside the three classes: what the verification missed inside what its proofs cover.
+  el('button', {type: 'button', class: `class-card miss${escaped ? ' some' : ''}`,
+                onclick: () => $('trust').scrollIntoView({behavior: 'smooth', block: 'center'})},
+    el('span', {class: 'name'}, el('span', {class: 'mark', 'aria-hidden': 'true'}, escaped ? '!' : '✓'), 'CryptVerify 漏判'),
+    el('span', {class: 'count'}, String(escaped)),
+    el('span', {class: 'extra'}, '证明覆盖范围内，验证后仍出现的问题'),
+    el('p', {}, escaped ? '验证通过之后，同行仍在证明覆盖的范围内找到了实现问题或实现与算法不一致。'
+      : '凡是证明覆盖到的实现，同行没有再找出一处实现缺陷或实现与算法不一致。'),
+    el('span', {class: 'go'}, '看逐项核查 →')));
   $('split').replaceChildren(bar(findings),
     el('div', {class: 'legend'}, ORDER.map((cls) => el('span', {}, mark(cls), `${CLASSES[cls].label} `, el('b', {}, count(findings, cls)),
       `（${percent(count(findings, cls), findings.length)}）`))));
