@@ -112,6 +112,7 @@ python3 -m harness match --with "claude -p"   # 或者：把每个算法的 work
 - `same`：并入已有发现；`new`：单独成一项（`{}` 表示标题、摘要取条目自己的）；`other`：不报告任何问题的留言。
 - CryptVerify 的新条目并入同行已有的发现即 ◆ 同样发现，`new` 则是 ★ 首次发现。
 - `set.missed`：同行发现而 CryptVerify 未报告的原因，`kind` 的取值见 `harness/core.py` 的 `MISSED`。
+  其中 `escaped` 表示漏判（问题在证明覆盖范围内而验证没有发现），页面的“漏判”数字就是它的条数。
 
 `python3 -m harness check` 在有待归并条目、缺原因或台账引用失效时返回非零，可用于提交前检查。
 

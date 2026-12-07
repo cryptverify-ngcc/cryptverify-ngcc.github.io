@@ -144,6 +144,19 @@ td.zero{color:var(--faint);font-weight:400}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:baseline;gap:6px;padding:3px 10px;border-radius:999px;background:var(--sunken);border:1px solid var(--border);font-size:12.5px;color:var(--muted)}
 .chip b{color:var(--text);font-variant-numeric:tabular-nums}
+/* ---- the verification's misses */
+.trust{display:grid;grid-template-columns:260px 1fr;gap:8px 28px;margin-top:14px;align-items:start}
+.trust-figure{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 24px 6px 4px;border-right:1px solid var(--border)}
+.trust-figure b{font-size:64px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;color:var(--fail)}
+.trust.clean .trust-figure b{color:var(--first)}
+.trust-figure span{font-size:16px;font-weight:650}
+.trust-figure p{flex-basis:100%;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.55}
+.trust-body .note{margin:0 0 6px}
+.trust-body td:last-child{color:var(--muted);font-size:13px}
+.trust-body tbody th{white-space:nowrap}
+.trust-body tr.escaped th,.trust-body tr.escaped td.num{font-weight:750;color:var(--fail)}
+.trust.clean .trust-body tr.escaped th,.trust.clean .trust-body tr.escaped td.num{color:var(--first)}
+.trust-body tr.escaped td.num .zero{color:inherit}
 details.fold{margin-top:14px}
 details.fold summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style:none}
 details.fold summary::-webkit-details-marker{display:none}
@@ -260,6 +273,8 @@ details.other .group > p{margin-bottom:6px;color:var(--muted);font-size:12.5px}
   .jump{display:none}
   .tabs{margin-left:auto}
   .grid-2{grid-template-columns:1fr}
+  .trust{grid-template-columns:1fr}
+  .trust-figure{border-right:0;padding-right:0}
   .finding-row{grid-template-columns:118px minmax(0,1fr) 16px}
   .finding-row .scope,.finding-row .date{display:none}
   .finding-row .by,.finding-row .resp{grid-column:2}

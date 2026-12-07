@@ -61,6 +61,14 @@
           <div class="chips" id="cv-types"></div>
         </div>
       </div>
+      <div class="card trust hidden" id="trust">
+        <div class="trust-figure"><b id="trust-number">0</b><span>项漏判</span><p id="trust-claim"></p></div>
+        <div class="trust-body">
+          <h3>验证结论可靠吗：对照同行的发现逐项核查</h3>
+          <p class="note" id="trust-lead"></p>
+          <div class="table-wrap"><table class="stat"><tbody id="trust-rows"></tbody></table></div>
+        </div>
+      </div>
       <details class="card fold hidden" id="missed-panel">
         <summary><h3>同行发现而 CryptVerify 未报告的，原因是什么</h3><span class="fold-note" id="missed-count"></span></summary>
         <p class="note" id="missed-lead"></p>

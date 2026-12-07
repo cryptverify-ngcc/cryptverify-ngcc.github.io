@@ -122,18 +122,20 @@ def build(family: str, *, write: bool = True, log=print) -> dict:
         "families": [{"id": item["id"], "label": item["label"], "available": bool(core.Candidates(item["id"]).rows)}
                      for item in core.families(reg)],
         "built_at": core.stamp(), "sources": described, "scopes": core.SCOPES, "in_scope": list(core.IN_SCOPE),
-        "responses": core.RESPONSES, "missed": {kind: {"label": label, "hint": hint} for kind, (label, hint) in core.MISSED.items()},
+        "responses": core.RESPONSES, "missed": {kind: {"label": label, "hint": hint, "group": group} for kind, (label, hint, group) in core.MISSED.items()},
+        "missed_groups": {name: {"label": label, "hint": hint} for name, (label, hint) in core.MISSED_GROUPS.items()},
         "candidates": rows}
     count = lambda kind: sum(finding["class"] == kind for finding in every)  # noqa: E731
     stats = {"candidates": len(rows), "verified": sum(1 for row in rows if (row["cryptverify"] or {}).get("status") == "done"),
              "findings": len(every), "first": count("first"), "also": count("also"), "peer": count("peer"),
              "pending": sum(1 for finding in every if finding.get("pending")),
-             "missed_pending": sum(1 for finding in every if (finding.get("missed") or {}).get("kind") == "pending")}
+             "missed_pending": sum(1 for finding in every if (finding.get("missed") or {}).get("kind") == "pending"),
+             "escaped": sum(1 for finding in every if (finding.get("missed") or {}).get("kind") == "escaped")}
     value["stats"] = stats
     if write:
         core.write_json(core.DATA / f"{family}.json", value, compact=True)
     log(f"{family}：{stats['candidates']} 个算法（CryptVerify 已验证 {stats['verified']} 个），{stats['findings']} 项发现："
-        f"CryptVerify 首次发现 {stats['first']}，CryptVerify 同样发现 {stats['also']}，仅同行发现 {stats['peer']}")
+        f"CryptVerify 首次发现 {stats['first']}，CryptVerify 同样发现 {stats['also']}，仅同行发现 {stats['peer']}；证明覆盖范围内的漏判 {stats['escaped']}")
     if stats["pending"] or stats["missed_pending"]:
         log(f"  待整理：{stats['pending']} 项发现尚未归并（worksheet / record），{stats['missed_pending']} 项尚未写 CryptVerify 未报告的原因")
     for warning in warnings:
@@ -154,5 +156,5 @@ def build_all(log=print) -> None:
                 "families": [{"id": other["id"], "label": other["label"], "available": bool(core.Candidates(other["id"]).rows)}
                              for other in core.families(reg)],
                 "sources": [], "scopes": core.SCOPES, "in_scope": list(core.IN_SCOPE), "responses": core.RESPONSES,
-                "missed": {}, "candidates": []}, compact=True)
+                "missed": {}, "missed_groups": {}, "candidates": []}, compact=True)
             log(f"{item['id']}：尚未整理，写了空页面")

@@ -27,17 +27,28 @@ SCOPES = {"implementation": "实现", "documentation": "文档", "design": "设�
 IN_SCOPE = ("implementation", "documentation")
 RESPONSES = {"confirmed": "设计方确认", "fix_proposed": "设计方给出修正", "disputed": "设计方有异议",
              "replied": "设计方已回复", "none": "设计方未回应", "unreported": "尚未公开"}
-# Why CryptVerify's verification did not report a finding of its scope that a peer found: kind -> label, explanation.
+# Why CryptVerify's verification did not report a finding of its scope that a peer found: kind -> label, explanation,
+# and the group, which is what the reason says about the verification itself (MISSED_GROUPS).
 MISSED = {
-    "constraint": ("证明约束之外的输入", "证明固定了合法的摘要长度和一个消息长度；非法或其他摘要长度、接近 2^64 或 GiB 量级的消息长度不在其中。"),
-    "resource": ("分配失败、内存泄漏或并发", "SAW 的内存模型里分配不会失败；证明不检查内存是否释放，也只看单线程的一次调用。"),
-    "unverified": ("不在验证对象内", "只验证参考 C 实现；优化与 AVX 路径、RTL、附加实现、测试驱动和构建配置不在其中。"),
-    "doc_text": ("文档层面的发现不影响算法定义", "笔误、说明文字、常量来源、安全分析和声明不改变算法的输入输出，等价验证对照不出来。"),
-    "absorbed": ("规格已按正确读法写成，未记为发现", "规格通过了 KAT 门并与实现一致，文档里另一处矛盾或未说明的地方没有被记录成发现。"),
-    "recorded": ("运行记录里有，发现报告未列出", "验证过程其实记录了这一项，但该算法的发现报告没有整理完成，所以没有列为 CryptVerify 的发现。"),
-    "version": ("CryptVerify 验证的版本里已不存在", "CryptVerify 验证的代码与被报告的版本不同，缺陷在其中已修复。"),
-    "dead": ("未执行的代码", "等价性证明只看实际执行的代码。"),
-    "pending": ("尚未分析", "新出现的发现，原因还没有写。"),
+    "escaped": ("漏判：证明覆盖范围内的问题", "在证明覆盖的范围内（参考实现、证明约束内的输入），实现与算法不一致或有缺陷，而验证没有发现。", "escaped"),
+    "constraint": ("证明约束之外的输入", "证明固定了合法的摘要长度和一个消息长度；非法或其他摘要长度、接近 2^64 或 GiB 量级的消息长度不在其中。", "outside"),
+    "resource": ("分配失败、内存泄漏或并发", "SAW 的内存模型里分配不会失败；证明不检查内存是否释放，也只看单线程的一次调用。", "outside"),
+    "unverified": ("不在验证对象内", "只验证参考 C 实现；优化与 AVX 路径、RTL、附加实现、测试驱动和构建配置不在其中。", "outside"),
+    "version": ("CryptVerify 验证的版本里已不存在", "CryptVerify 验证的代码与被报告的版本不同，缺陷在其中已修复。", "outside"),
+    "dead": ("未执行的代码", "等价性证明只看实际执行的代码。", "outside"),
+    "doc_text": ("文档层面的发现不影响算法定义", "笔误、说明文字、常量来源、安全分析和声明不改变算法的输入输出，等价验证对照不出来。", "text"),
+    "absorbed": ("规格已按正确读法写成，未记为发现", "规格通过了 KAT 门并与实现一致，文档里另一处矛盾或未说明的地方没有被记录成发现。", "unrecorded"),
+    "recorded": ("运行记录里有，发现报告未列出", "验证过程其实记录了这一项，但该算法的发现报告没有整理完成，所以没有列为 CryptVerify 的发现。", "unrecorded"),
+    "pending": ("尚未分析", "新出现的发现，原因还没有写。", "unknown"),
+}
+# What a reason says about the verification. Only `escaped` is a wrong verdict: the proof passed and the problem was
+# inside what it covers. The page counts it as the misses of the verification (漏判).
+MISSED_GROUPS = {
+    "escaped": ("漏判", "在证明覆盖范围内，验证通过后仍被同行发现的实现问题或实现与算法不一致。"),
+    "outside": ("在证明覆盖之外", "证明约束之外的输入、未验证的对象（优化实现、RTL 等）、资源与并发、未执行的代码或其他版本。"),
+    "text": ("文档文字问题，不影响算法", "笔误、说明文字、安全分析与声明；不改变算法的输入输出，功能等价验证不涉及。"),
+    "unrecorded": ("算法验证无误，文档歧义未单独记录", "CryptVerify 的规格取了与实现一致的正确读法并完成证明，只是没有把文档这处矛盾或缺漏记成一项发现。"),
+    "unknown": ("尚未分析", "新出现的发现，原因还没有写。"),
 }
 # CryptVerify's finding types -> the page's scope.
 CV_SCOPES = {"implementation_defect": "implementation", "mismatch": "documentation", "inconsistency": "documentation",

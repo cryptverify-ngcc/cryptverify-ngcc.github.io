@@ -82,7 +82,11 @@ function visible(row, finding) {
   if (view.cls !== 'all' && finding.class !== view.cls) return false;
   if (view.source !== '*' && !finding.found_by.includes(view.source)) return false;
   if (view.scope !== '*' && finding.scope !== view.scope) return false;
-  if (view.missed !== '*' && (view.missed === 'any' ? !finding.missed : finding.missed?.kind !== view.missed)) return false;
+  if (view.missed !== '*') {
+    const kind = finding.missed?.kind;
+    if (view.missed === 'any' ? !kind : view.missed.startsWith('group:') ? view.data.missed[kind]?.group !== view.missed.slice(6) : kind !== view.missed)
+      return false;
+  }
   return !view.query || haystack(row, finding).includes(view.query.toLowerCase());
 }
 
@@ -115,9 +119,11 @@ function renderHero() {
   const peers = peerGroups().map((source) => source.short).join('、');
   document.title = `CryptVerify 对 NGCC 候选算法的评估汇总 · ${data.label}`;
   $('eyebrow').textContent = `CryptVerify 评估报告 · NGCC 第一轮候选算法 · ${data.label}`;
-  $('lead').textContent = empty ? '' : '本页用 NGCC 第一轮候选算法检验 CryptVerify 的形式化验证能力。CryptVerify 逐个验证候选算法：由设计文档写出形式化规格，'
-    + `再与参考实现证明功能等价；验证中得到的发现，与同行公开的发现（${peers}）逐项比对，`
-    + '标明哪些是 CryptVerify 首次发现的，哪些是同行先报告、CryptVerify 同样发现的，哪些只有同行发现。';
+  const proven = data.candidates.filter((row) => row.cryptverify?.status === 'done').length;
+  $('lead').textContent = empty ? '' : 'CryptVerify 用大模型辅助形式化验证：大模型读懂设计文档、写出形式化规格并推进证明，证明器逐步机器检查参考实现与规格功能等价。'
+    + '结论因此出自机器检查过的证明，对约束内的全部输入成立，而不是抽样测试或模型的判断；大模型则把这种原本依赖专家逐个手工完成的验证，'
+    + `铺开到 NGCC 第一轮${proven === data.candidates.length ? `全部 ${proven} 个` : `的 ${proven} 个`}候选算法。`
+    + `本页汇总验证结果，并与同行公开的发现（${peers}）逐项对照。`;
   $('pending').classList.toggle('hidden', !empty);
   $('pending').textContent = `${data.label}的候选算法尚未整理，后续更新。`;
   for (const block of document.querySelectorAll('main > .block, #headline, #classes, #split')) block.classList.toggle('hidden', empty);
@@ -135,7 +141,8 @@ function renderHero() {
     figure(verified, data.candidates.length, '个候选算法已由 CryptVerify 完成验证'),
     figure(ours, 0, '项 CryptVerify 的发现'),
     figure(theirs, 0, '项同行公开的发现'),
-    figure(findings.length, 0, '项发现合计（同一项多方报告只算一条）'));
+    figure(findings.length, 0, '项发现合计（同一项多方报告只算一条）'),
+    figure(findings.filter((finding) => data.missed[finding.missed?.kind]?.group === 'escaped').length, 0, '项漏判（证明覆盖范围内，验证后仍出现的问题）'));
   $('classes').replaceChildren(...ORDER.map((cls) => {
     const number = count(findings, cls);
     const extra = cls === 'first' ? `占 CryptVerify 全部发现的 ${percent(number, ours)}`
@@ -224,6 +231,25 @@ function renderCapability() {
   const missed = findings.filter((finding) => finding.missed);
   const kinds = Object.entries(data.missed).map(([kind, entry]) => [kind, entry, missed.filter((finding) => finding.missed.kind === kind).length])
     .filter(([, , number]) => number).sort((a, b) => b[2] - a[2]);
+  // The verification's verdicts against what peers found in its scope: found too, outside what the proof covers,
+  // text that does not change the algorithm, right but not written down, and the misses.
+  const groups = Object.entries(data.missed_groups || {}).map(([name, entry]) =>
+    [name, entry, missed.filter((finding) => data.missed[finding.missed.kind]?.group === name).length]);
+  const escaped = groups.find(([name]) => name === 'escaped')?.[2] || 0;
+  const unknown = groups.find(([name]) => name === 'unknown')?.[2] || 0;
+  $('trust').classList.toggle('hidden', !theirs.length);
+  $('trust').classList.toggle('clean', !escaped);
+  $('trust-number').textContent = String(escaped);
+  $('trust-claim').textContent = escaped ? '证明覆盖范围内，验证通过后仍被同行发现的问题。'
+    : `凡是 CryptVerify 证明覆盖到的实现，同行没有再找出一处实现缺陷或实现与算法不一致${unknown ? `（另有 ${unknown} 项新增发现尚未分析）` : ''}。`;
+  $('trust-lead').textContent = `形式化验证是否可信，要看验证通过之后还会不会出问题。同行在${scopeNames}层面一共公开了 ${theirs.length} 项发现，逐项对照 CryptVerify 的验证结论：`;
+  const row = (cls, label, number, hint, changes) => el('tr', {class: cls},
+    el('th', {}, label), el('td', {class: 'num'}, changes && number ? link(number, changes) : String(number)), el('td', {}, hint));
+  $('trust-rows').replaceChildren(
+    row('found', [mark('also'), 'CryptVerify 同样发现'], count(theirs, 'also'), '验证过程中发现了同一项。', null),
+    ...groups.filter(([name, , number]) => name !== 'escaped' && (number || name !== 'unknown'))
+      .map(([name, entry, number]) => row('', entry.label, number, entry.hint, {missed: `group:${name}`})),
+    row('escaped', '漏判', escaped, data.missed_groups?.escaped?.hint || '', {missed: 'group:escaped'}));
   $('missed-panel').classList.toggle('hidden', !missed.length);
   $('missed-count').textContent = `验证范围内 ${missed.length} 项，逐项有说明`;
   $('missed-lead').textContent = `同行发现、而 CryptVerify 的验证没有报告的${scopeNames}层面发现共 ${missed.length} 项。每一项的具体原因写在它的明细里，按原因归类如下；点数字看对应的发现。`;
@@ -274,6 +300,8 @@ function renderFilters() {
     [scope, `类型：${label}`, findings.filter((finding) => finding.scope === scope).length]), '全部类型');
   const missed = findings.filter((finding) => finding.missed);
   options('missed-filter', 'missed', [['any', 'CryptVerify 未报告（验证范围内）', missed.length],
+    ...Object.entries(data.missed_groups || {}).map(([name, entry]) =>
+      [`group:${name}`, `核查结论：${entry.label}`, missed.filter((finding) => data.missed[finding.missed.kind]?.group === name).length]),
     ...Object.entries(data.missed).map(([kind, entry]) => [kind, `未报告原因：${entry.label}`, missed.filter((finding) => finding.missed.kind === kind).length])],
     '不按未报告原因筛选');
 }
@@ -407,6 +435,9 @@ function renderMethod() {
       mark('peer'), '同行发现：只有同行报告。日期取各来源自己标注的日期；CryptVerify 的日期是该算法验证完成的日期。'),
     p(el('b', {}, '验证范围。'), `CryptVerify 验证的是参考实现与设计文档在功能上是否一致，目标是${data.in_scope.map((scope) => data.scopes[scope]).join('与')}层面的发现；`
       + '设计层面的密码分析与侧信道不在其内。范围内而 CryptVerify 未报告的每一项，都写明了原因。'),
+    p(el('b', {}, '漏判怎样统计。'), '同行在验证范围内发现而 CryptVerify 未报告的每一项，都对照 CryptVerify 实际证明的内容核查原因：'
+      + '问题在证明覆盖之外（约束外的输入、未验证的优化实现等）、只是文档文字、或算法验证无误而文档歧义未单独记录的，分别计数；'
+      + '只有问题落在证明覆盖范围之内、验证却没有发现的，才计为漏判。'),
     p(el('b', {}, '更新方式。'), '各同行来源由本仓库的 harness 重新抓取，CryptVerify 的结果是一个结果文件；新增的条目在归并前会单独列出并标注“新增，待归并”。本页不对发现评定严重程度。'));
 }
 
