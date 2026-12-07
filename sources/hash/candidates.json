@@ -1,0 +1,900 @@
+[
+ {
+  "name": "AFS-TrEDM",
+  "title": "AFS-TrEDM",
+  "published": "2026-09-20 13:16",
+  "ids": {
+   "ngcc": "hash-01"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/36VUFHXCZDKQBBHVVFIYC6FKESOPX4YW/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-01",
+    "url": "https://ngcc.dev/reports/hash-01.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-01/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-01_AFS-TrEDM"
+   }
+  }
+ },
+ {
+  "name": "AXIS",
+  "title": "AXIS: Advanced eXpandable Iterative Stream-based Hash",
+  "published": "2026-09-20 13:15",
+  "ids": {
+   "ngcc": "hash-02"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/NJ2KYT7M2K27GQ3PW4DSQFWVUHQN77XP/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-02",
+    "url": "https://ngcc.dev/reports/hash-02.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-02/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-02_AXIS"
+   }
+  }
+ },
+ {
+  "name": "C Hash",
+  "title": "C Hash",
+  "published": "2026-09-20 13:14",
+  "ids": {
+   "ngcc": "hash-03"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/XYKKUFJ36W3IL5TPMZH4AEMBEABVUOTC/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-03",
+    "url": "https://ngcc.dev/reports/hash-03.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-03/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-03_C-Hash"
+   }
+  }
+ },
+ {
+  "name": "CHAMP",
+  "title": "CHAMP",
+  "published": "2026-09-20 13:13",
+  "ids": {
+   "ngcc": "hash-04"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/3TE6PYI75TISXJLDPZMLKZA7LWQFN65T/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-04",
+    "url": "https://ngcc.dev/reports/hash-04.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-04/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-04_CHAMP"
+   }
+  }
+ },
+ {
+  "name": "uHash",
+  "title": "Cryptographic Hash Algorithm uHash",
+  "published": "2026-09-20 13:12",
+  "ids": {
+   "ngcc": "hash-05"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/PJBXP5ZSNXY53QD65TOHHJJ3RRNUDIJW/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-05",
+    "url": "https://ngcc.dev/reports/hash-05.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-05/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-05_uHash"
+   }
+  }
+ },
+ {
+  "name": "Cuishen",
+  "title": "Cuishen",
+  "published": "2026-09-20 13:11",
+  "ids": {
+   "ngcc": "hash-06"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/IP4CTL2M7FCO5VWURTQPRWSQL2S6NGBM/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-06",
+    "url": "https://ngcc.dev/reports/hash-06.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-06/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-06_Cuishen"
+   }
+  }
+ },
+ {
+  "name": "Dragon",
+  "title": "Dragon Hash Family",
+  "published": "2026-09-20 13:11",
+  "ids": {
+   "ngcc": "hash-07"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/GRAHTRUNRC25N7P5QVCBH7CZG47REYZS/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-07",
+    "url": "https://ngcc.dev/reports/hash-07.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-07/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-07_Dragon-Hash-Family"
+   }
+  }
+ },
+ {
+  "name": "Duet",
+  "title": "Duet",
+  "published": "2026-09-20 13:10",
+  "ids": {
+   "ngcc": "hash-08"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/DECRRZ5VIRKY42AJKSDHSLSMJ37VTMEZ/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-08",
+    "url": "https://ngcc.dev/reports/hash-08.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-08/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-08_Duet"
+   }
+  }
+ },
+ {
+  "name": "Eijen",
+  "title": "Eijen Hash Function",
+  "published": "2026-09-20 13:09",
+  "ids": {
+   "ngcc": "hash-09"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/KR4LALA6ZJUKABHL7YG3J2NIB52GD3DB/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-09",
+    "url": "https://ngcc.dev/reports/hash-09.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-09/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-09_Eijen"
+   }
+  }
+ },
+ {
+  "name": "FEILIAN",
+  "title": "FEILIAN",
+  "published": "2026-09-20 13:08",
+  "ids": {
+   "ngcc": "hash-10"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/4D24Y4RP53J5D3EJQXHTVGV3G6KEHYPU/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-10",
+    "url": "https://ngcc.dev/reports/hash-10.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-10/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-10_FEILIAN"
+   }
+  }
+ },
+ {
+  "name": "Garnet",
+  "title": "Garnet",
+  "published": "2026-09-20 13:07",
+  "ids": {
+   "ngcc": "hash-11"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/IWW562OB2444THRR35NU7SC4BJ36RCEB/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-11",
+    "url": "https://ngcc.dev/reports/hash-11.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-11/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-11_Garnet"
+   }
+  }
+ },
+ {
+  "name": "Iphe",
+  "title": "Iphe",
+  "published": "2026-09-20 13:07",
+  "ids": {
+   "ngcc": "hash-12"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/4TCWOUZPSGUF64OZB233TLP7LCTHMOBJ/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-12",
+    "url": "https://ngcc.dev/reports/hash-12.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-12/pseudocode.md"
+   }
+  }
+ },
+ {
+  "name": "JuziHash",
+  "title": "JuziHash",
+  "published": "2026-09-20 13:06",
+  "ids": {
+   "ngcc": "hash-13"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/NJOSQLJPTQP4OE7EBJ3QG7GEWQRSMRRT/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-13",
+    "url": "https://ngcc.dev/reports/hash-13.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-13/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-13_JuziHash"
+   }
+  }
+ },
+ {
+  "name": "Laurus",
+  "title": "Laurus",
+  "published": "2026-09-20 13:05",
+  "ids": {
+   "ngcc": "hash-14"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/VJG4SFOG7O7OE3IUCLMXGLMI5DVCITWP/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-14",
+    "url": "https://ngcc.dev/reports/hash-14.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-14/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-14_Laurus"
+   }
+  }
+ },
+ {
+  "name": "Litchi",
+  "title": "Litchi",
+  "published": "2026-09-20 13:04",
+  "ids": {
+   "ngcc": "hash-15"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/NRFFJYNSIBWURSHYOJS5B63C2WTDKRRE/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-15",
+    "url": "https://ngcc.dev/reports/hash-15.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-15/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-15_Litchi"
+   }
+  }
+ },
+ {
+  "name": "LLH",
+  "title": "LLH",
+  "published": "2026-09-20 13:03",
+  "ids": {
+   "ngcc": "hash-16"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/OMAFA6ZHAVHWY4NHZMPEZBZXZAXCITGS/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-16",
+    "url": "https://ngcc.dev/reports/hash-16.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-16/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-16_LLH"
+   }
+  }
+ },
+ {
+  "name": "MasterCube",
+  "title": "MasterCube",
+  "published": "2026-09-20 13:02",
+  "ids": {
+   "ngcc": "hash-17"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/4PDTEQARE3UNXMWGBWJPUSRZWRMFQWOX/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-17",
+    "url": "https://ngcc.dev/reports/hash-17.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-17/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-17_MasterCube"
+   }
+  }
+ },
+ {
+  "name": "Megascon",
+  "title": "Megascon Hash Function",
+  "published": "2026-09-20 13:01",
+  "ids": {
+   "ngcc": "hash-18"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/P4JAVNW6DL4NWCZR5R7YUBX6IECHIP7C/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-18",
+    "url": "https://ngcc.dev/reports/hash-18.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-18/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-18_MEGASCON"
+   }
+  }
+ },
+ {
+  "name": "MoFang",
+  "title": "MoFang Hash Function",
+  "published": "2026-09-20 13:00",
+  "ids": {
+   "ngcc": "hash-19"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/CVHQ7I3KHY5DBOKI5VTCZ2QCC7OGXEVT/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-19",
+    "url": "https://ngcc.dev/reports/hash-19.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-19/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-19_MoFang-Hash-Function"
+   }
+  }
+ },
+ {
+  "name": "Mozi",
+  "title": "Mozi Hash Function",
+  "published": "2026-09-20 13:00",
+  "ids": {
+   "ngcc": "hash-20"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/VANYBJRLZSKLUZD7YSVLZOSWUMMHJY7W/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-20",
+    "url": "https://ngcc.dev/reports/hash-20.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-20/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-20_MOZI"
+   }
+  }
+ },
+ {
+  "name": "Neulaser",
+  "title": "Neulaser",
+  "published": "2026-09-20 12:59",
+  "ids": {
+   "ngcc": "hash-21"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/EQR3BUP6E4QEAKJBSGWTC2EYGLSJN35J/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-21",
+    "url": "https://ngcc.dev/reports/hash-21.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-21/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-21_Neulaser"
+   }
+  }
+ },
+ {
+  "name": "Pavelor",
+  "title": "Pavelor: A Highly Secure Hash Algorithm for Software Implementation",
+  "published": "2026-09-20 12:58",
+  "ids": {
+   "ngcc": "hash-22"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/LPVHD7GZ4K42QXPMJAHAGGXC6BKKIYS2/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-22",
+    "url": "https://ngcc.dev/reports/hash-22.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-22/pseudocode.md"
+   }
+  }
+ },
+ {
+  "name": "QILIN",
+  "title": "QILIN",
+  "published": "2026-09-20 12:57",
+  "ids": {
+   "ngcc": "hash-23"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/7C7DOA36ALQDUP6JOHY7MEGUAIIL2JTZ/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-23",
+    "url": "https://ngcc.dev/reports/hash-23.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-23/pseudocode.md"
+   }
+  }
+ },
+ {
+  "name": "QuantaSylva",
+  "title": "QuantaSylva Hash",
+  "published": "2026-09-20 12:56",
+  "ids": {
+   "ngcc": "hash-24"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/TPE7P63ABTUQVIX45FPZXNO5HBEWOB5L/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-24",
+    "url": "https://ngcc.dev/reports/hash-24.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-24/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-24_QuantaSylva-Hash-QSH"
+   }
+  }
+ },
+ {
+  "name": "TaiChi",
+  "title": "TaiChi",
+  "published": "2026-09-20 12:56",
+  "ids": {
+   "ngcc": "hash-25"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/QZMWO5TAZLORGPWNYGAUQYOCONWOJXQR/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-25",
+    "url": "https://ngcc.dev/reports/hash-25.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-25/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-25_TaiChi"
+   }
+  }
+ },
+ {
+  "name": "CHIME",
+  "title": "The Hash Function CHIME",
+  "published": "2026-09-20 12:55",
+  "ids": {
+   "ngcc": "hash-26"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/YKRXX42WF53NQYJPSXWKEBJBVEA4GBGK/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-26",
+    "url": "https://ngcc.dev/reports/hash-26.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-26/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-26_The-Hash-Function-CHIME"
+   }
+  }
+ },
+ {
+  "name": "Vedak",
+  "title": "The Vedak Hash Function Family",
+  "published": "2026-09-20 12:54",
+  "ids": {
+   "ngcc": "hash-27"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/SIRTU2WZEE2LUYRVH5VU4HICZJ5GVMOU/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-27",
+    "url": "https://ngcc.dev/reports/hash-27.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-27/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-27_Vedak"
+   }
+  }
+ },
+ {
+  "name": "XRH-1",
+  "title": "The XRH-1 Hash Function",
+  "published": "2026-09-20 12:52",
+  "ids": {
+   "ngcc": "hash-28"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/7Z6TXXYHTT6D5R5W2DXCX6J3MKTHOEDF/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-28",
+    "url": "https://ngcc.dev/reports/hash-28.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-28/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-28_The-XRH-1-Hash-Function"
+   }
+  }
+ },
+ {
+  "name": "XRH-2",
+  "title": "The XRH-2 Hash Function",
+  "published": "2026-09-20 12:51",
+  "ids": {
+   "ngcc": "hash-29"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/4SQ2UVXKAKCVPPXZ2YJQ6NCFCDDACYKA/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-29",
+    "url": "https://ngcc.dev/reports/hash-29.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-29/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-29_The-XRH-2-Hash-Function"
+   }
+  }
+ },
+ {
+  "name": "ZC-DM",
+  "title": "The ZC-DM Hash Function",
+  "published": "2026-09-20 12:50",
+  "ids": {
+   "ngcc": "hash-30"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/FS4MM2IUWQP7QME3PCHHTPWDFW2TMLW6/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-30",
+    "url": "https://ngcc.dev/reports/hash-30.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-30/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-30_ZC-DM"
+   }
+  }
+ },
+ {
+  "name": "ZC-DMC",
+  "title": "The ZC-DMC Hash Function",
+  "published": "2026-09-20 12:49",
+  "ids": {
+   "ngcc": "hash-31"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/EV6W37FOFFGQGLZQF2WUPXEIDDGVNXGW/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-31",
+    "url": "https://ngcc.dev/reports/hash-31.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-31/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-31_The-ZC-DMC-Hash-Function"
+   }
+  }
+ },
+ {
+  "name": "ZC-EDMC",
+  "title": "The ZC-EDMC Hash Function",
+  "published": "2026-09-20 12:48",
+  "ids": {
+   "ngcc": "hash-32"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/JDKKN26A6CC3F2FFE7VVFPRRBTMGJHZK/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-32",
+    "url": "https://ngcc.dev/reports/hash-32.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-32/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-32_ZC-EDMC"
+   }
+  }
+ },
+ {
+  "name": "Thunder",
+  "title": "Thunder Hash Family",
+  "published": "2026-09-20 12:47",
+  "ids": {
+   "ngcc": "hash-33"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/NFFBYY3BQVNNKGZDA6SFJJZHCP6UIZ6Y/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-33",
+    "url": "https://ngcc.dev/reports/hash-33.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-33/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-33_Thunder-Hash-Family"
+   }
+  }
+ },
+ {
+  "name": "WChain",
+  "title": "WChain Hash Function",
+  "published": "2026-09-20 12:46",
+  "ids": {
+   "ngcc": "hash-34"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/IJI5JLNW2LXHGUPJHDNYYTZUNX3GJBQZ/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-34",
+    "url": "https://ngcc.dev/reports/hash-34.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-34/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-34_WChain-Hash-Function"
+   }
+  }
+ },
+ {
+  "name": "Wish",
+  "title": "Wish Hash Function",
+  "published": "2026-09-20 12:41",
+  "ids": {
+   "ngcc": "hash-35"
+  },
+  "links": {
+   "forum": {
+    "label": "论坛讨论串",
+    "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/thread/IZQ6OX2IFTLKFWUZTP4S3MEDYWBUNFY7/"
+   },
+   "ngcc": {
+    "label": "ngcc.dev hash-35",
+    "url": "https://ngcc.dev/reports/hash-35.html"
+   },
+   "ngcc-notes": {
+    "label": "pseudocode.md",
+    "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-35/pseudocode.md"
+   },
+   "paper": {
+    "label": "论文结果",
+    "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-35_Wish"
+   }
+  }
+ }
+]

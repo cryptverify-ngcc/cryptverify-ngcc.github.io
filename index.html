@@ -1,96 +1,110 @@
 <!doctype html>
-<!-- The page as known_issues.py export writes it for the public: index.html in its words (known.js, STATIC). -->
-<html lang="zh-CN" data-static>
+<!-- CryptVerify's evaluation of the NGCC candidates. The page reads data/<family>.json, which the harness writes
+     (python3 -m harness build); see README.md. Nothing here is edited per update. -->
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ngcc 候选算法已知发现汇总 · CryptVerify</title>
-  <link rel="stylesheet" href="report.css">
-  <link rel="stylesheet" href="known.css">
+  <title>CryptVerify 对 NGCC 候选算法的评估汇总</title>
+  <meta name="description" content="用 NGCC 第一轮候选算法检验 CryptVerify 的形式化验证能力：CryptVerify 首次发现了什么、哪些同行已先报告而 CryptVerify 同样发现，并汇总同行的全部发现作对照。">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-  <header class="titlebar">
+  <header class="topbar">
     <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◇</span>CryptVerify</a>
-    <span class="crumb">ngcc 候选算法已知发现汇总</span>
-    <span class="spacer"></span>
+    <span class="crumb">NGCC 候选算法评估报告</span>
+    <nav class="jump" aria-label="页内导航">
+      <a href="#overview">概览</a><a href="#sources">数据来源</a><a href="#capability">能力分析</a><a href="#algorithms">各算法</a><a href="#details">发现明细</a>
+    </nav>
+    <div class="tabs" role="tablist" aria-label="按算法类别查看" id="family-tabs"></div>
   </header>
 
   <main class="page">
-    <section class="intro">
-      <div class="segmented family-tabs hidden" role="tablist" aria-label="按算法类型查看" id="family-tabs"></div>
-      <h1 id="title">ngcc 候选算法已知发现汇总</h1>
+    <section class="hero" id="overview">
+      <p class="eyebrow" id="eyebrow">CryptVerify 评估报告</p>
+      <h1>CryptVerify 对 NGCC 候选算法的评估汇总</h1>
       <p class="lead" id="lead">正在读取…</p>
+      <noscript><p class="lead">本页需要 JavaScript 来读取数据（data/hash.json）。</p></noscript>
       <p class="empty hidden" id="pending"></p>
+      <div class="headline" id="headline"></div>
+      <div class="classes" id="classes"></div>
+      <div class="split" id="split"></div>
     </section>
 
-    <section class="panel" id="sources-panel">
-      <h2>数据来源</h2>
-      <div class="table-wrap"><table class="sources"><tbody id="sources"></tbody></table></div>
-      <p class="muted small" id="method"></p>
+    <section class="block" id="sources">
+      <div class="block-head"><h2>数据来源</h2><p>CryptVerify 自己的验证结果在前，其后是用来对照的同行公开发现。</p></div>
+      <div class="source-list" id="source-list"></div>
     </section>
 
-    <section class="panel">
-      <h2>总览</h2>
-      <div class="figures" id="figures"></div>
-      <div class="table-wrap"><table class="by-source">
-        <thead><tr><th>来源</th><th class="num">发现</th><th class="num">独立发现<span class="th-note">只有这个来源报道</span></th>
-          <th class="num">与其他来源重合</th><th>重合情况</th></tr></thead>
-        <tbody id="by-source"></tbody>
-      </table></div>
-      <p class="muted small">点数字可在下面的“发现明细”中只看对应的发现。</p>
+    <section class="block" id="capability">
+      <div class="block-head"><h2>能力分析</h2><p id="capability-lead"></p></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>按发现类型</h3>
+          <div class="table-wrap"><table class="stat">
+            <thead><tr><th>类型</th><th class="num">全部</th><th class="num"><span class="mark first">★</span>首次</th>
+              <th class="num"><span class="mark also">◆</span>同样</th><th class="num"><span class="mark peer">○</span>同行</th>
+              <th class="bar-col">构成</th><th class="num">CryptVerify 发现率</th></tr></thead>
+            <tbody id="by-scope"></tbody>
+          </table></div>
+          <p class="note" id="scope-note"></p>
+        </div>
+        <div class="card">
+          <h3>与各同行来源对照</h3>
+          <div class="table-wrap"><table class="stat">
+            <thead><tr><th>来源</th><th class="num">该来源的发现</th><th class="num"><span class="mark also">◆</span>CryptVerify 同样发现</th>
+              <th class="bar-col">占比</th></tr></thead>
+            <tbody id="by-source"></tbody>
+          </table></div>
+          <p class="note">一项发现被多个来源报告时，在每个来源下各计一次。</p>
+          <h3 class="sub">CryptVerify 的发现属于哪一类</h3>
+          <div class="chips" id="cv-types"></div>
+        </div>
+      </div>
+      <details class="card fold hidden" id="missed-panel">
+        <summary><h3>同行发现而 CryptVerify 未报告的，原因是什么</h3><span class="fold-note" id="missed-count"></span></summary>
+        <p class="note" id="missed-lead"></p>
+        <div class="table-wrap"><table class="stat reasons">
+          <thead><tr><th>原因</th><th class="num">发现</th><th>说明</th></tr></thead>
+          <tbody id="missed"></tbody>
+        </table></div>
+      </details>
     </section>
 
-    <section class="panel hidden" id="missed-panel">
-      <h2>其他来源发现而 CryptVerify 没有发现的实现与文档层面的发现</h2>
-      <p class="muted small" id="missed-lead"></p>
-      <div class="table-wrap"><table class="by-reason">
-        <thead><tr><th>原因</th><th class="num">发现</th><th>说明</th></tr></thead>
-        <tbody id="missed"></tbody>
-      </table></div>
-    </section>
-
-    <section class="panel">
-      <h2>各算法统计</h2>
-      <p class="muted small">每个算法的发现数（同一项发现多个来源都报道时只算一条），以及各来源发现了多少、独立发现了多少。点算法名跳到它的发现明细。</p>
-      <div class="table-wrap"><table class="by-algo">
-        <thead>
-          <tr><th rowspan="2">算法</th><th rowspan="2" class="num">发现</th><th colspan="4" class="group">各来源发现</th>
-            <th colspan="4" class="group">独立发现（仅此来源）</th><th rowspan="2" class="num">多个来源</th></tr>
-          <tr><th class="num first">论坛</th><th class="num">ngcc.dev</th><th class="num">论文</th><th class="num">CryptVerify</th>
-            <th class="num first">论坛</th><th class="num">ngcc.dev</th><th class="num">论文</th><th class="num">CryptVerify</th></tr>
-        </thead>
+    <section class="block" id="algorithms">
+      <div class="block-head"><h2>各算法</h2><p>每个候选算法的发现数（多个来源报告的同一项只算一条）。点算法名跳到它的发现明细。</p></div>
+      <div class="card flush"><div class="table-wrap"><table class="stat algo">
+        <thead><tr><th>算法</th><th>CryptVerify 验证</th><th class="num"><span class="mark first">★</span>首次发现</th>
+          <th class="num"><span class="mark also">◆</span>同样发现</th><th class="num"><span class="mark peer">○</span>同行发现</th>
+          <th class="num">合计</th><th class="bar-col">构成</th></tr></thead>
         <tbody id="by-algo"></tbody>
         <tfoot id="by-algo-total"></tfoot>
-      </table></div>
+      </table></div></div>
     </section>
 
-    <section class="panel" id="details-panel">
-      <h2>发现明细</h2>
+    <section class="block" id="details">
+      <div class="block-head"><h2>发现明细</h2><p>点一行展开：CryptVerify 的发现报告在前，其后是各同行来源的原文和链接。</p></div>
       <div class="toolbar">
-        <div class="segmented" role="tablist" aria-label="按来源筛选" id="source-filter">
-          <button type="button" role="tab" data-source="all" aria-selected="true">全部</button>
-          <button type="button" role="tab" data-source="forum" aria-selected="false">论坛</button>
-          <button type="button" role="tab" data-source="ngcc" aria-selected="false">ngcc.dev</button>
-          <button type="button" role="tab" data-source="paper" aria-selected="false">论文</button>
-          <button type="button" role="tab" data-source="ours" aria-selected="false">CryptVerify</button>
-        </div>
-        <div class="segmented" role="tablist" aria-label="按是否独立发现筛选" id="overlap-filter">
-          <button type="button" role="tab" data-overlap="any" aria-selected="true">不限</button>
-          <button type="button" role="tab" data-overlap="only" aria-selected="false">仅独立发现</button>
-          <button type="button" role="tab" data-overlap="shared" aria-selected="false">多个来源</button>
-        </div>
-        <select id="severity-filter" class="hidden" aria-hidden="true"></select>
+        <div class="seg" role="tablist" aria-label="按发现归属筛选" id="class-filter"></div>
+        <select id="source-filter" aria-label="按来源筛选"></select>
         <select id="scope-filter" aria-label="按类型筛选"></select>
-        <select id="missed-filter" aria-label="按 CryptVerify 未发现的原因筛选"></select>
+        <select id="missed-filter" aria-label="按 CryptVerify 未报告的原因筛选"></select>
         <input id="search" type="search" placeholder="搜索算法、发现或原文" aria-label="搜索算法、发现或原文">
       </div>
-      <p class="muted small" id="shown"></p>
+      <p class="shown" id="shown"></p>
       <div id="candidates"></div>
       <p class="empty hidden" id="empty">没有符合条件的发现。</p>
     </section>
+
+    <section class="block" id="method">
+      <div class="block-head"><h2>方法说明</h2></div>
+      <div class="card prose" id="method-text"></div>
+    </section>
   </main>
 
-  <script src="markdown.js"></script>
-  <script type="module" src="known.js"></script>
+  <footer class="foot"><span id="built"></span><span>页面数据由本仓库的 harness 生成 · <a href="https://github.com/cryptcode-verif/cryptcode-verif.github.io">源码与数据</a></span></footer>
+
+  <script src="assets/markdown.js"></script>
+  <script type="module" src="assets/site.js"></script>
 </body>
 </html>

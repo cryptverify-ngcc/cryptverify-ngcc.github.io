@@ -1,0 +1,82 @@
+{
+ "families": [
+  {"id": "hash", "label": "哈希算法"},
+  {"id": "public-key", "label": "公钥密码算法"}
+ ],
+ "sources": [
+  {
+   "id": "cryptverify",
+   "role": "cryptverify",
+   "label": "CryptVerify",
+   "description": "CryptVerify 对每个候选算法做形式化验证（由设计文档写出形式化规格，通过 KAT 后与参考 C 实现证明功能等价）时得到的发现：实现缺陷、文档与实现不一致、文档内部不一致、文档未定义。这是本页评估的对象。",
+   "adapter": "file"
+  },
+  {
+   "id": "forum",
+   "label": "NGCC 公开评论论坛",
+   "short": "论坛",
+   "description": "NGCC 第一轮候选算法的公开评论：从候选算法列表页找到每个算法的讨论串，读取其中全部留言和设计方回复。",
+   "adapter": "niccs-forum",
+   "pending_as": "other",
+   "per_family": {
+    "hash": {
+     "list": "https://www.niccs.org.cn/niccs/Round1Submissions4/pc/list.html",
+     "links": [
+      {"label": "候选算法列表", "url": "https://www.niccs.org.cn/niccs/Round1Submissions4/pc/list.html"},
+      {"label": "论坛归档", "url": "https://list.niccs.org.cn/archives/list/crypthashforum@list.niccs.org.cn/"}
+     ]
+    }
+   }
+  },
+  {
+   "id": "ngcc",
+   "label": "ngcc.dev 安全报告",
+   "short": "ngcc.dev",
+   "description": "ngcc.dev 的发现清单：以 ngcc-harness 仓库的 security/vulnerabilities.csv 为准（编号、证据状态、验证方式、标题），各条的范围和正文取自 ngcc.dev 的报告页。",
+   "adapter": "ngcc-dev",
+   "prefix": {"hash": "hash"},
+   "links": [
+    {"label": "报告索引", "url": "https://ngcc.dev/reports/index.html"},
+    {"label": "ngcc-harness", "url": "https://github.com/ngcc-dev/ngcc-harness"},
+    {"label": "vulnerabilities.csv", "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/security/vulnerabilities.csv"}
+   ]
+  },
+  {
+   "id": "ngcc-notes",
+   "part_of": "ngcc",
+   "label": "ngcc-harness 的 pseudocode.md",
+   "short": "pseudocode.md",
+   "description": "ngcc-harness 各算法目录下 pseudocode.md 的“Implementation vs specification”一节，记录了对照规范与实现时发现的差异和缺陷，其中不少没有清单编号；逐条阅读后用中文转述。",
+   "adapter": "file",
+   "default_scope": "documentation",
+   "links": [
+    {"label": "ngcc-harness", "url": "https://github.com/ngcc-dev/ngcc-harness"}
+   ]
+  },
+  {
+   "id": "paper",
+   "label": "MechCrypto 论文（ePrint 2026/3050）",
+   "short": "论文",
+   "description": "MechCrypto: Agent-Assisted Cryptanalysis of the First-Round NGCC Candidates。取自论文的结果仓库：results.csv 给出每个候选算法的一条主要结论，各算法目录下有适用范围与条件（README.md）和完整结果（result.pdf）。",
+   "adapter": "table",
+   "url": "https://raw.githubusercontent.com/MechMath/NGCC-results/main/results.csv",
+   "columns": {"id": "candidate_id", "candidate": "candidate_id", "title": "result", "summary": "result", "scope": "layer"},
+   "where": {"candidate_id": "^{prefix}-\\d+$"},
+   "prefix": {"hash": "hash"},
+   "url_template": "https://github.com/MechMath/NGCC-results/blob/main/{path}/result.pdf",
+   "facts": [["结论", "result"], ["证据状态", "status"], ["层面", "layer"]],
+   "labels": {"status": {"Confirmed": "已确认", "Probable": "很可能", "Lead": "线索", "Proof gap": "证明缺口", "Withdrawn": "已撤回"},
+              "layer": {"Design": "设计", "Implementation": "实现", "Side-channel": "侧信道"}},
+   "item_links": [["result.pdf", "https://github.com/MechMath/NGCC-results/blob/main/{path}/result.pdf"],
+                  ["结果目录", "https://github.com/MechMath/NGCC-results/tree/main/{path}"]],
+   "enrich": {"url": "https://raw.githubusercontent.com/MechMath/NGCC-results/main/{path}/README.md",
+              "section": "Scope and conditions", "fact": "适用范围与条件", "after": "结论"},
+   "candidate_link": {"label": "论文结果", "url": "https://github.com/MechMath/NGCC-results/tree/main/{path}"},
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。",
+   "links": [
+    {"label": "论文", "url": "https://eprint.iacr.org/2026/3050"},
+    {"label": "结果仓库", "url": "https://github.com/MechMath/NGCC-results"}
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3445 @@
+{
+ "family": "hash",
+ "candidates": {
+  "AFS-TrEDM": {
+   "findings": [
+    {
+     "id": "hash-01-1",
+     "title": "非字节对齐消息末块按位分支导致计时泄露",
+     "summary": "对于非字节对齐的消息，末块成帧循环把剩余的每个消息比特传给 `set_lane_bit_msb`（`afs_tredm.c:215`），该函数按比特值分支（`:99`），x86-64 上 GCC `-O2` 编译后保留 `bt` 加条件跳转。用提交方自己的编译选项构建参考实现 AFS-TrEDM-512 并在本地测量：501 比特消息的指令数恰为常数加每个 1 比特 11 条，在 60,000 条消息上运行时间每个 1 比特增加 2.3 个周期（46 个标准差），作为对照的 504 比特消息没有这种依赖；优化实现有同样的函数，计时差异相近。这一信道泄露秘密消息最后一个不完整块的汉明重量，不泄露单个比特，也没有恢复出消息。ngcc.dev 给出的修复是改用算术方式置位，例如 `lane |= (uint64_t)bit << pos`。",
+     "scope": "side-channel",
+     "affected": "AFS-TrEDM-512/768/1024 reference and optimized implementations (non-byte-aligned messages)",
+     "items": [
+      "ngcc:hash-01-1",
+      "paper:hash-01"
+     ]
+    },
+    {
+     "id": "hash-01-2",
+     "title": "缺少末块域分离导致 2^64 查询的不可区分性区分器",
+     "summary": "AFS-TrEDM 对普通吸收块和真正的末块使用相同的吸收核心，第 1.10 节没有末块域分离，因此可以重放原始帧前缀（扩展消息 `P(M) || R`），再追加 R 抵消 rate，使后续输出只依赖公开的摘要 z 和 64 比特未公开的 capacity 后缀 u。区分器枚举 2^64 个 u 值并预先固定候选摘要集合，之后用置换查询得到 R，再检验 H(P(M) || R) 是否落在该集合中：真实构造总是命中，理想随机预言机命中的概率至多为 2^(64-d)。这与规范中关于理想置换不可区分性和长度扩展的安全声明相矛盾，影响 AFS-TrEDM-512、-768、-1024，给出的是约 64 比特的上界。它不构成碰撞、原像或第二原像攻击；证据是攻击构造与概率分析，设计方已确认。",
+     "scope": "design",
+     "affected": "AFS-TrEDM-512, -768, -1024 (specification and reference implementations)",
+     "items": [
+      "forum:IBTHTO24MZQCJUE4GCUI3HJKPA2B4Q6E",
+      "forum:CW6EWBRZQZ4T36T7W4HO6F4OQSBBSOLJ",
+      "ngcc:hash-01-2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认当前版本缺少末块域分离、受前缀重放加 rate 抵消攻击影响，并提出只对真正的末块先备份原 capacity、再向 capacity 异或一个固定非零标记，然后依次执行 g、原 capacity 前馈和 h，普通块不注入该标记。"
+    },
+    {
+     "id": "cv-efd34ba7d8",
+     "title": "`CryptHash` 在读取消息前清零摘要缓冲区，覆盖共用缓冲区中的消息",
+     "summary": "- PDF 的 Algorithm 8 先吸收消息的全部分块，再提取摘要，§1.11 给出 `CryptHash` 的输入、输出及返回规则，未规定缓冲区重叠时的行为。\n- 三个参考实现都先清零 `digest`，再调用 `afs_tredm_hash` 读取 `msg`，因此当两指针指向同一地址时，清零会覆盖消息的全部或部分字节。\n- 在三种固定消息长度的具体复验中，原始 C 在共用缓冲区时均返回 `0`，但所得摘要与分离缓冲区时的摘要不同。",
+     "scope": "implementation",
+     "affected": "AFS-TrEDM-512、AFS-TrEDM-768、AFS-TrEDM-1024",
+     "items": [
+      "cryptverify:cv-efd34ba7d8"
+     ]
+    },
+    {
+     "id": "hash-01-p1",
+     "title": "lane 序列化 l ↔ (x,y) 未定义",
+     "summary": "§1.7 用平坦下标 l 索引轮常量，§1.10 把速率放在 lane A[0..r/64-1]，§1.6 又用 (x,y) 索引 ρ 和 π，规范只说“按 §1.2 的 lane 序列化约定”，而 §1.2 没有给出这个约定。实现用 l = x + 5y；若取 l = 5x + y，同一份规范会得到另一个不兼容的函数，独立实现者无法据文档复现 KAT。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-01-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格通过了 KAT 门并与实现证明等价，说明规格阶段取到了与实现一致的 lane 排列（l = x + 5y）；但各环节的记录里没有把“文档未定义这个排列”记成一条发现，发现报告也就没有它。规格阶段只在按文档写不出能过 KAT 的规格时才记录差异或提问，这里很可能是按 Keccak 的惯例直接取了正确的排列。"
+     }
+    },
+    {
+     "id": "hash-01-p2",
+     "title": "轮数是编译期常量而模式按运行时参数分派",
+     "summary": "`afs_tredm_hash()` 在运行时按 digest_len_bits 选择 r、c 和 IV，三种长度都接受，但 g/h 的轮数由编译期的 DIGEST_BIT_LENGTH 固定。在 AFS-TrEDM-512 的构建里调用 `afs_tredm_hash(768, …)` 会用 12 轮而不是规定的 20 轮处理 768 位参数。导出的 `CryptHash()` 有长度检查，所以库和 KAT 不受影响；这是一处潜在缺陷，目前经公开接口不可达。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-01-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，证明的入口是 `CryptHash`，它会拒绝其他长度。问题出在绕过 `CryptHash` 直接调用内部函数 `afs_tredm_hash()` 并传入别的摘要长度时，这条调用路径不在证明约束内。"
+     }
+    }
+   ]
+  },
+  "AXIS": {
+   "findings": [
+    {
+     "id": "hash-02-2",
+     "title": "非字节对齐路径存在可测时序泄漏",
+     "summary": "AXIS-512/768/1024 的参考和优化实现处理非字节对齐输入时，标量更新和逐位写出摘要含有依赖数据的条件分支。参考 AXIS-512 在 501 位定长测试中，全零消息比随机消息快约 12,900 个周期，504 位字节对齐对照未测得时序差异。优化实现也测得差异，报告未演示消息或状态恢复。",
+     "scope": "side-channel",
+     "affected": "AXIS-512/768/1024 参考和优化实现的非字节对齐路径",
+     "items": [
+      "ngcc:hash-02-2"
+     ]
+    },
+    {
+     "id": "hash-02-1",
+     "title": "内存分配失败仍成功返回全零摘要",
+     "summary": "处理非字节对齐输入时，AXIS-512/768/1024 的参考和优化实现会在内存分配失败后写出全零摘要，CryptHash 仍返回成功。受限内存下，两个不同的 AXIS-512 输入均返回 0 和相同的全零摘要，内存充足时对照输入产生不同摘要。记录确认这是资源不足时的错误处理缺陷，测试未发现正常运算中的密码学碰撞。",
+     "scope": "implementation",
+     "affected": "AXIS-512/768/1024 参考和优化实现的非字节对齐路径",
+     "items": [
+      "ngcc:hash-02-1",
+      "ngcc-notes:hash-02-p3",
+      "cryptverify:cv-b9ed28af61"
+     ],
+     "match_notes": {
+      "cryptverify:cv-b9ed28af61": "两者都是：非字节对齐消息的内部分配失败时，CryptHash 写出全零摘要却仍返回成功。"
+     }
+    },
+    {
+     "id": "hash-02-3",
+     "title": "可逆状态将第二原像安全性限制在768位",
+     "summary": "已知消息位时，AXIS-1024 的每拍更新都是 1536 位状态上的可逆置换。对前缀足够长的目标，报告推导出中间相遇搜索约需 2^768 次更新和同量级存储，低于 AXIS-1024 声称的 2^1024，AXIS-768 的声明恰好处于该界限。报告未实际算出第二原像。",
+     "scope": "design",
+     "affected": "AXIS-1024 规范和实现，AXIS-768 恰处界限",
+     "items": [
+      "ngcc:hash-02-3"
+     ]
+    },
+    {
+     "id": "hash-02-4",
+     "title": "摘要对齐可能降低AXIS-1024原像成本",
+     "summary": "AXIS-1024 的摘要生成过程允许通过依次选择状态位，通常先固定目标摘要的 132–133 位。在剩余位近似随机的假设下，报告估计需约 2^891–2^892 次摘要状态试验，每次有多项式开销，另需一次约 2^768 时间和存储的中间相遇搜索。测试在与参考 C 实现交叉核对的模型中验证了逐位固定和空白阶段逆运算，完整成本仍取决于剩余位分布和状态可达性，未实际算出原像。",
+     "scope": "design",
+     "affected": "AXIS-1024 规范和参考实现",
+     "items": [
+      "ngcc:hash-02-4"
+     ]
+    },
+    {
+     "id": "hash-02-5",
+     "title": "无BMI2的优化实现按消息字节查表",
+     "summary": "AXIS-512/768/1024 的优化实现在未启用 BMI2 时，以消息字节索引跨越多个缓存行的表，提交的 portable 和 AVX2 构建目标均使用该路径。Valgrind 确认了数据相关的表读取，20,000 次调用的对照测试未测得运行时间差异，报告也未演示消息恢复。",
+     "scope": "side-channel",
+     "affected": "AXIS-512/768/1024 无 BMI2 的优化构建",
+     "items": [
+      "ngcc:hash-02-5"
+     ]
+    },
+    {
+     "id": "hash-02-7",
+     "title": "AVX2移位未定义行为导致错误摘要",
+     "summary": "AXIS-512/768/1024 的优化 AVX2 路径中，axis_soa32_extract_w0_seq32 将 32 位值左移 32 位，论坛用 UBSan 确认了这一未定义行为。GCC 的 AVX2 `-O0` 构建实测产生错误但彼此不同的摘要，提交的 Makefile 所用 GCC 构建给出正确摘要。ngcc.dev 在 Clang AVX2 的 `-O0`、`-O2` 和 `-O3` 构建中实测 AXIS-768/1024 对不同字节对齐消息返回同一摘要，AXIS-512 的输出随运行变化，Clang `-O1` 构建的 AXIS-768/1024 则挂起。对 start_bit == 0 加入显式判断后，实测摘要不一致消失。",
+     "scope": "implementation",
+     "affected": "AXIS-512/768/1024 优化 AVX2 实现的 Clang 或 GCC -O0 构建",
+     "items": [
+      "forum:IXFTGQW4PFWDX4ZQPPGW3ICQQKJJW55L",
+      "ngcc:hash-02-7"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "CryptVerify 只验证参考实现；这个移位在优化实现的 AVX2 路径里，不在验证对象内。"
+     }
+    },
+    {
+     "id": "hash-02-6",
+     "title": "填充长度回绕导致返回恒定摘要",
+     "summary": "AXIS-512/768/1024 的参考和优化实现在 2^64 − 128 至 2^64 − 72 之间的八个字节对齐长度上，将 64 位 padded_bits 回绕为 0。论坛和 ngcc.dev 的测试均确认，六个实现无需读取消息便返回成功及各变体的恒定初始状态摘要，该摘要不同于空消息摘要。ngcc.dev 指出，实际消息需要约 2^61 字节，因此该情形在实践中不可达。",
+     "scope": "implementation",
+     "affected": "AXIS-512/768/1024 参考和优化实现的字节对齐路径",
+     "items": [
+      "forum:IXFTGQW4PFWDX4ZQPPGW3ICQQKJJW55L",
+      "ngcc:hash-02-6",
+      "cryptverify:cv-963f42e369"
+     ],
+     "match_notes": {
+      "cryptverify:cv-963f42e369": "两者都是：消息长度接近 2^64 时，64 位的填充后长度计算回绕。"
+     }
+    },
+    {
+     "id": "hash-02-8",
+     "title": "特定消息长度的填充与规范不一致",
+     "summary": "当消息位长度模 64 为 62 时，AXIS 规范要求填充 64 个零位，AXIS-512/768/1024 的参考和优化实现采用的计数公式却给出 0。三个参考实现均通过全部 4,097 个 KAT_2_12 向量，按规范修改后，每个实现恰好有 64 个此类长度的向量不匹配。报告指出两种填充都是单射，未发现安全后果。",
+     "scope": "documentation",
+     "affected": "AXIS-512/768/1024 填充规范及参考和优化实现",
+     "items": [
+      "ngcc:hash-02-8",
+      "ngcc-notes:hash-02-p1",
+      "cryptverify:cv-2e9a00e620"
+     ],
+     "match_notes": {
+      "cryptverify:cv-2e9a00e620": "两者都是：消息位长模 64 余 62 时，规范要求两个定界位之间填 64 个零，实现填 0 个。"
+     }
+    },
+    {
+     "id": "cv-c9f47cb095",
+     "title": "逆序处理完整消息块时形成数组起点之前的指针",
+     "summary": "- 字节对齐的快速路径从高地址向低地址处理完整消息块。\n- 最后一次处理完成后，循环仍递减块指针。若消息从所属数组的起点开始，此时形成数组前的指针，指针算术本身即具有未定义行为。\n- AXIS-1024 的对应快速路径也有末次递减，AXIS-768 的吸收路径按偏移重新计算访问位置。",
+     "scope": "implementation",
+     "affected": "AXIS-512、AXIS-1024",
+     "items": [
+      "cryptverify:cv-c9f47cb095"
+     ]
+    },
+    {
+     "id": "cv-8b780e9dda",
+     "title": "终结常量流的起点随填充后消息长度移动",
+     "summary": "- Algorithm 1 第 5 行以重复 `initS` 的低端构造 `C`，终结说明从当前常量流最低端每拍取八位。\n- 实现从重复序列低端的 `L mod 1536` 位开始，其中 `L` 是填充后消息位长，摘要生成接续终结后的流位置。\n- PDF 的终结段提及常量流由填充后消息长度决定，未给出以该长度跳过重复串前 `L` 位的规则。",
+     "scope": "documentation",
+     "affected": "AXIS-512、AXIS-768、AXIS-1024",
+     "items": [
+      "cryptverify:cv-8b780e9dda"
+     ]
+    },
+    {
+     "id": "cv-3a82f5f775",
+     "title": "前驱抽头的取值时刻在顺序更新步骤与碰撞分析中不一致",
+     "summary": "- `UpFull` 和 `ReUpFull` 以递增的 `j` 调用就地更新 `S` 的 `UpRes`，因此后续调用可以读到同拍较早写回的寄存器。\n- 碰撞分析把前驱抽头写成 `S_t^{j−1}[ExL[6]]`，即时间 `t` 的前驱状态。\n- 实现逐个写回寄存器，跨寄存器抽头读取当时的状态。前驱在 `j > 0` 时已写回，在 `j = 0` 时仍是寄存器 7 的拍初值。",
+     "scope": "documentation",
+     "affected": "AXIS-512、AXIS-768、AXIS-1024",
+     "items": [
+      "cryptverify:cv-3a82f5f775"
+     ]
+    },
+    {
+     "id": "cv-2b158b6d32",
+     "title": "输入字节缓冲区到消息位串的映射未定义",
+     "summary": "- PDF 定义填充位串及其从低端进入状态更新的顺序，接口仅给出字节指针与消息位长。\n- 实现按缓冲区地址递增、每字节从最高位到最低位解释 `M`。末字节在位长之外的低位被忽略，第一个填充 `1` 紧接最后一个有效位。\n- `Binary64` 在逻辑填充位串中高位在前。吸收从串的右端开始，所以先处理长度字段的低位；AXIS-512 每拍把相邻两位中较高的一位交给 `mμ`、较低的一位交给 `mν`。",
+     "scope": "documentation",
+     "affected": "AXIS-512、AXIS-768、AXIS-1024",
+     "items": [
+      "cryptverify:cv-2b158b6d32"
+     ]
+    },
+    {
+     "id": "cv-88be679531",
+     "title": "优化章节没有把 `zero-cycle` 与 `output blank-cycle` 对应到算法阶段",
+     "summary": "- 优化章节把 `zero-cycle` 和 `output blank-cycle` 称为 SoA/AVX2 阶段，未交代两个名称如何对应 Algorithm 1 的循环。\n- AXIS-512 实际执行吸收、1024 拍终结和 256 拍摘要生成。`output blank-cycle` 对应终结区间，每拍使用常量流接下来的八位。\n- 实际哈希路径在终结后直接进入摘要生成，保留的 32 拍零输入例程没有形成独立的 `zero-cycle` 区间。",
+     "scope": "documentation",
+     "affected": "AXIS-512",
+     "items": [
+      "cryptverify:cv-88be679531"
+     ]
+    },
+    {
+     "id": "hash-02-m1",
+     "title": "摘要位串到输出字节的映射不唯一",
+     "summary": "AXIS 摘要位到字节映射不唯一，三个配置已有同输入不同输出见证。\n\n适用范围与条件：仅已审节点，非碰撞或原像攻击。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-02",
+      "cryptverify:cv-deaf6684ab"
+     ],
+     "match_notes": {
+      "cryptverify:cv-deaf6684ab": "两者都是：摘要位串 HV 如何对应到输出字节缓冲区，规范没有唯一规定。"
+     }
+    },
+    {
+     "id": "hash-02-p2",
+     "title": "规范文字错误：NDigGen 的定义与填充函数的参数",
+     "summary": "§1.2 把 NDigGen 定义成“终结阶段的拍数”，是照抄 NFinBeat 的条目，它实际是摘要生成的拍数。§2.2 标题写 Pad10^{s+1}1(M)，Algorithm 1 第 2 行却写成 Pad10^{s+1}1(64, M)，第一个参数没有说明。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-02-p2"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这两处是定义表和标题里的文字笔误，不改变算法的输入输出。 CryptVerify 的规格依据 Algorithm 1 和填充规则本身写成，再与 KAT 和实现对照，不逐条审阅符号表的文字。"
+     }
+    },
+    {
+     "id": "hash-02-p4",
+     "title": "三个变体之间没有域分离",
+     "summary": "三个变体的初始状态、抽头和 NFinBeat 相同，只有拍数安排不同；规范没有论证 AXIS-512 与 AXIS-1024 的摘要之间不存在前缀之类的关系，§3 也没有跨实例的安全声明。这不是实现与规范的差异，是规范留下的空白。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-02-p4"
+     ]
+    }
+   ]
+  },
+  "C Hash": {
+   "findings": [
+    {
+     "id": "hash-03-1",
+     "title": "后向树攻击使C-Hash-1024第二原像复杂度低于2^1024",
+     "summary": "CTR-Func VIL轮的状态为1472比特、消息块为736比特，给定目标状态时，正向探测x_i只要G_i(x_i)左736比特与目标匹配即可得到前驱，由此可构造两层后向前驱树，再用中间相遇方式与正向可达状态匹配。该攻击影响长度至少2,944比特（至少四个完整736比特块）消息的C-Hash-1024 VIL/FIL模式，最后的填充块保持不变，因此伪造消息长度和摘要都相同；C-Hash-512和短消息LDRH路径不在此范围内。两层模型中估计约需2^983次C-Engine调用并存储2^491个状态，而规格声称的安全强度为2^1024。报告者只给出了玩具示例，完整规模的第二原像并未实际算出，代价是在随机性假设下的模型估计；设计方在回复中给出的更深树复杂度指数趋近736，ngcc.dev尚未独立评估这一结论。",
+     "scope": "design",
+     "affected": "C-Hash-1024（VIL/FIL模式，消息≥2,944比特）",
+     "items": [
+      "forum:VWOZYVZ5J67G7EDHBFZG4JIEWBLRS3WP",
+      "forum:XSUZURGROTESFGM4FIY6DN27BVBM4PUI",
+      "ngcc:hash-03-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认该后向树中间相遇攻击有效且附录C的证明遗漏了这类策略，提出在每个736比特消息块末尾强制填充352个零比特作为修复，称可把攻击下限提升到2^1088，吞吐量约下降48%。"
+    },
+    {
+     "id": "hash-03-m1",
+     "title": "消息长度上端的填充使 VIL 轮序号无法用 56 位表示",
+     "summary": "C-Hash 消息长度端点的填充域接口不一致。\n\n适用范围与条件：窄正确性/可用性缺陷。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-03"
+     ]
+    },
+    {
+     "id": "hash-03-p1",
+     "title": "附录 D 对矩阵 M64 的说明与实际印出的内容不符",
+     "summary": "附录 D 说矩阵“以十六进制行格式给出，每个 16 位十六进制值表示四个连续的 GF(2^4) 元素”，实际印出的是 0/1 矩阵。实现用生成该矩阵的 4 轮 Lai-Massey 网络计算，经核对与矩阵是同一线性映射，所以只是规范文字与图表不一致。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-03-p1"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "附录 D 的说明文字与印出的矩阵格式不符，但矩阵本身是对的，按它写出的规格与实现一致，所以对照不出差异； CryptVerify 不审阅说明文字与图表格式是否相符。"
+     }
+    },
+    {
+     "id": "hash-03-p2",
+     "title": "未使用的宏 CH_LANE_GEN 取了错误的值",
+     "summary": "`CH_LANE_INJECT`(0x01) 和 `CH_LANE_GEN`(0x03) 有定义但从未使用，其中 CH_LANE_GEN 的 0x03 是 LDRH lane，而不是 FIL lane 的 0x02。实际代码路径用的是正确的 0x02/0x82，KAT 不受影响；但复用这个宏会让 FIL 与 LDRH 两个 lane 相撞，破坏安全论证所依赖的域分离。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-03-p2"
+     ],
+     "missed": {
+      "kind": "dead",
+      "reason": "这两个宏没有被任何执行路径使用。等价性证明只看 `CryptHash` 实际执行的代码，未使用的定义取什么值都不影响证明。"
+     }
+    },
+    {
+     "id": "hash-03-p3",
+     "title": "pad_message 不检查 calloc 的返回值",
+     "summary": "`pad_message()` 为整条填充后的消息 calloc 缓冲区（l × 92 字节）却不检查是否为 NULL，调用方立即解引用。长消息的分配失败会变成崩溃；模式本可流式处理，实现却要缓存整条消息。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-03-p3"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "SAW 的内存模型里内存分配不会失败，证明不会走到 calloc 返回 NULL 的分支。"
+     }
+    }
+   ],
+   "other": [
+    {
+     "note": "设计者发布更新文档：受USMA方法启发，把不可区分性界由3n/8改为b/3，并相应更新了分析；其他内容（包括测试向量）均未改动，属于新版本公告，未报告发现。",
+     "items": [
+      "forum:DS3H4N6BDKPEAPZQG4HLP6UZZ6LIYKFF"
+     ]
+    }
+   ]
+  },
+  "CHAMP": {
+   "findings": [
+    {
+     "id": "hash-04-1",
+     "title": "固定长度行列式纤维及回文消息限制碰撞界",
+     "summary": "两个生成元的行列式均为2，固定长度 n 的消息乘积行列式恒为 2^n，输出被限制在大小约 p^3 的行列式纤维内，可逆输出编码无法扩大该像集；论坛 ISCAS 帖据此给出 CHAMP-512/CHAMP-1024 约 2^192 / 2^384 的生日碰撞界，Tsinghua Hash Lab 帖也指出了同一行列式陪集限制。ngcc.dev 进一步利用矩阵 Q 使回文消息的 H(M)Q 为对称矩阵，像集至多 p²−p 个元素，采样 2^128 或 2^256 个回文即可以大于0.39的概率得到等长碰撞，低于要求的256/512比特碰撞安全级别。该结论为代数界与概率分析，未计算出完整规模碰撞。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024 及所有符合规范的实现",
+     "items": [
+      "forum:6LSOFTTMTDWFWWRAZDREDYJNG5NXDVEC",
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE",
+      "ngcc:hash-04-1",
+      "ngcc-notes:hash-04-p4"
+     ]
+    },
+    {
+     "id": "hash-04-2",
+     "title": "SL2 归一化后的平方根级等长碰撞搜索",
+     "summary": "由于 p ≡ 7 mod 8，2 为平方剩余，生成元可归一化到 SL2，从而落入 Mullan–Tsaban 的 SL2 哈希框架，其一般情形启发式算法约需 sqrt(p) 量级工作；论坛 Tsinghua Hash Lab 帖还给出通过可交换矩阵对构造 H(UV)=H(VU) 的方法，估计约 2^64（CHAMP-512）和 2^128（CHAMP-1024）。Mounir IDRASSI 的公开包在16–28比特安全素数上给出12个精确的正词等长碰撞证书，并预测完整规模代价为 O(sqrt(p) log p)，主导因子约 2^64 和 2^128。该预测依赖混合与词长假设，未运行完整规模碰撞，ngcc.dev 状态为 Lead。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024 及所有符合规范的实现",
+     "items": [
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE",
+      "ngcc:hash-04-2"
+     ]
+    },
+    {
+     "id": "hash-04-3",
+     "title": "已知长度原像的精确中间相遇搜索",
+     "summary": "可解码公开的输出最终化以得到目标矩阵 T，将 m 比特候选消息拆为 uv，存储前缀乘积并在后缀中查找 T M(v)^-1，得到无需混合假设的精确中间相遇原像搜索。对512比特输入的 CHAMP-512 代价为 2^256 时间和存储，对1024比特输入的 CHAMP-1024 代价为 2^512，低于 NGCC 要求的 h 比特原像安全性。提交的示例对两个变体均以约 2^20 规模的列表恢复了40比特输入；Slaughter 的后续工作对至多42/84比特的短消息给出线性时间解码器。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024",
+     "items": [
+      "ngcc:hash-04-3"
+     ]
+    },
+    {
+     "id": "hash-04-4",
+     "title": "不支持的摘要长度导致全长写入",
+     "summary": "所有实现均忽略 digest_len_bits 参数并返回成功，始终写入完整的512或1024比特摘要。若调用方按请求的较短长度分配输出缓冲区，将发生固定32或64字节的越界写。本地复现程序验证了返回值和写入范围，但未展示秘密泄露或密码学攻破。",
+     "scope": "implementation",
+     "affected": "CHAMP-512/CHAMP-1024 参考实现与优化实现",
+     "items": [
+      "ngcc:hash-04-4",
+      "ngcc-notes:hash-04-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证传入其他长度时的行为；另外 CHAMP 的两项证明本身没有完成（模算术证明未完成）。"
+     }
+    },
+    {
+     "id": "forum-0c5388ec36",
+     "title": "可逆输出编码导致公开拼接扩展",
+     "summary": "Tsinghua Hash Lab 指出输出编码可逆，摘要泄露完整内部矩阵，因而仅凭 H(X) 和 H(Y) 即可计算 H(XY)。CHAMP 因此允许公开的拼接扩展，在没有域分离的情况下不适合直接替换用于 HMAC 类构造；此外任一碰撞都可经 H_M(XY) = H_M(XZ) 放大为无穷族。该观察为结构性分析，属于由乘法结构直接得出的性质。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024",
+     "items": [
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE",
+      "ngcc-notes:hash-04-p3"
+     ]
+    },
+    {
+     "id": "forum-a625d0948a",
+     "title": "长度攻击安全论证依赖坐标选择",
+     "summary": "Tsinghua Hash Lab 指出，规范中以 ½(A+B) 的负特征值使条目增长非单调为依据的抗长度攻击论证依赖坐标选择。通过公开的基变换可使生成元变为非负，在整数上恢复从单位矩阵出发的单调增长，从而削弱（但未完成）长度攻击。帖子未给出具体攻击。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024",
+     "items": [
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE"
+     ]
+    },
+    {
+     "id": "forum-fdffd8cf70",
+     "title": "规范伪代码与C实现字节序不一致",
+     "summary": "Tsinghua Hash Lab 指出，规范中的 Julia 伪代码按大端序序列化输出，而全部四个 C 实现按小端序序列化。这是文档与代码之间的不一致，帖子未声称其带来安全后果。",
+     "scope": "documentation",
+     "affected": "CHAMP 规范文档与 C 实现",
+     "items": [
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE",
+      "ngcc-notes:hash-04-p1",
+      "cryptverify:cv-9dd753416c"
+     ],
+     "match_notes": {
+      "cryptverify:cv-9dd753416c": "两者都是：PDF 的 Julia 代码把每个域元素按大端写入摘要，C 参考实现按小端写入。"
+     }
+    },
+    {
+     "id": "forum-90564f73c3",
+     "title": "NIST STS 测试摘要与原始报告不符",
+     "summary": "Tsinghua Hash Lab 指出，提交文档中的 NIST STS 摘要声称全部测试通过，但原始报告中包含四行失败结果。这是文档自相矛盾的问题，帖子未声称其带来安全后果。",
+     "scope": "documentation",
+     "affected": "CHAMP 提交文档（NIST STS 报告）",
+     "items": [
+      "forum:QNMIAAKIPHG5FEK7QZEE2ZYBOWQHCZUE"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这是提交文档里统计测试摘要与原始测试报告之间的矛盾，与算法定义和实现无关，不在功能等价验证的范围内。"
+     }
+    },
+    {
+     "id": "hash-04-5",
+     "title": "消息字节直接索引预计算矩阵表",
+     "summary": "参考实现的吸收循环以每个消息字节直接索引 byte_table（CHAMP-512 第279行，CHAMP-1024 第308行），各表项占据不同缓存行，内存访问轨迹会暴露每个吸收的字节；域约简与求逆也存在依赖秘密的分支。常数时间修复需对每个字节扫描整张表或逐比特构造矩阵，估计吸收速度会慢数倍，因此被视为设计本身的性质。未进行端到端的缓存提取实验。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024 参考实现",
+     "items": [
+      "ngcc:hash-04-5"
+     ]
+    },
+    {
+     "id": "hash-04-6",
+     "title": "CHAMP-512 完整参数显式碰撞",
+     "summary": "Sunan Wang 在提交素数 p = 2^128 − 15449 及原始生成元下给出两对显式等长碰撞，其矩阵乘积模 p 完全相等，完整512比特摘要相同：短碰撞对每条消息334,400比特（41,800字节），利用269比特桥接词与64列表广义生日搜索构造；长碰撞对每条消息427,262,006比特。两对碰撞均已用提交者未修改的参考与优化 C 实现及独立 Python 模型验证，ngcc.dev（markku）也已复现。这是对提交的512比特实例的完整攻击，远低于其256比特碰撞安全目标；CHAMP-1024 尚无显式碰撞。",
+     "scope": "design",
+     "affected": "CHAMP-512 构造及提交的参考与优化实现",
+     "items": [
+      "forum:3EQ3HHXXCOHEQCJZGMG4RIOFYXQEJW4H",
+      "forum:GFRLJVYJZKRIOSC7M6XYOE76KCN4X7MF",
+      "ngcc:hash-04-6",
+      "paper:hash-04"
+     ]
+    },
+    {
+     "id": "hash-04-7",
+     "title": "短可交换回文的无分布假设平方根碰撞搜索",
+     "summary": "对于主生成元对及规范中的备选对，均存在对称矩阵 S 使 SA、SB 对称，因此回文乘积落入只有 p + 2 个类的空间，同类乘积可交换，P_uP_v 与 P_vP_u 构成等长碰撞。在不作分布假设的情况下，期望约 sqrt(π(p+2)) 次类计算、O(sqrt(p) log p) 次域运算即可得到516或1028比特的碰撞，主导因子约 2^64 和 2^128，低于要求的256/512比特碰撞级别。Slaughter（ePrint 2026/2713）在36比特玩具素数上给出了144比特碰撞，但未在提交素数上计算碰撞；Confirmed 状态针对的是代数界与搜索分析。",
+     "scope": "design",
+     "affected": "CHAMP-512, CHAMP-1024（两组规定生成元对）",
+     "items": [
+      "ngcc:hash-04-7"
+     ]
+    },
+    {
+     "id": "hash-04-p5",
+     "title": "字节表的惰性初始化存在数据竞争",
+     "summary": "`byte_table` / `byte_table_ready` 是文件作用域的非原子全局量，在 `CryptHash` 内惰性初始化；多个线程并发首次调用时发生竞争。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-04-p5"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "证明是对单次 `CryptHash` 调用的顺序执行做的，不涉及多线程并发，看不到数据竞争。"
+     }
+    }
+   ]
+  },
+  "uHash": {
+   "findings": [
+    {
+     "id": "hash-05-1",
+     "title": "状态相关的 S 盒查表可能泄露信息",
+     "summary": "三种 uHash 参考实现的 RoundFunction 用随消息变化的内部状态索引一个跨多个缓存行的 256 字节 S 盒。等长消息可能访问不同的缓存地址，形成依赖缓存观测条件的侧信道。ngcc.dev 根据源码确认了这种访问，论坛作者也通过静态扫描发现了同一查表，来源未报告完整消息恢复实验。",
+     "scope": "side-channel",
+     "affected": "uHash-512/768/1024 参考实现",
+     "items": [
+      "forum:I2PMPUCQDTRE4BOXJFJXI6UY2ZEILOKI",
+      "ngcc:hash-05-1"
+     ]
+    },
+    {
+     "id": "hash-05-2",
+     "title": "窄管迭代降低长消息的第二原像安全性",
+     "summary": "三种 uHash 的链值宽度等于摘要位数 h，填充不编码消息长度，普通压缩也不绑定块序号。对含 l 个分块的目标消息，ngcc.dev 估算第二原像攻击约需 2^h / l 次压缩调用，在规范允许的最大消息长度 2^64 − 1 位附近分别约为 2^457.6、2^713 和 2^968。论坛给出的首项取整为 2^458，跟帖确认其分析与原报告一致。规范证明中的上界 (b + l)q / 2^h 也包含长度因子，与表 9 统一宣称的 h 位安全性不符，所报工作量仍远超实际可行范围。",
+     "scope": "design",
+     "affected": "uHash-512/768/1024 规范及实现",
+     "items": [
+      "forum:ZMFQ4OFLGKGVI6U7ACKWKDVAZUEPN4YA",
+      "forum:EYATKXYJK3DZQ62ZXB7I7H2MMFVXLBVU",
+      "ngcc:hash-05-2",
+      "paper:hash-05"
+     ]
+    },
+    {
+     "id": "hash-05-3",
+     "title": "部分字节的未用位破坏填充并造成碰撞",
+     "summary": "三种 uHash 的参考与优化实现处理非整字节输入时，Padding 会复制整个末字节，并在加入填充位前保留声明长度之外的位。API 未要求调用者清零这些位，因此不同的有效比特串可能得到相同的填充结果，无需搜索即可发生全轮碰撞。ngcc.dev 实测了三种输出长度的摘要碰撞，论坛作者也报告复现了该行为。",
+     "scope": "implementation",
+     "affected": "uHash-512/768/1024 参考及优化实现的比特串输入路径",
+     "items": [
+      "forum:I2PMPUCQDTRE4BOXJFJXI6UY2ZEILOKI",
+      "ngcc:hash-05-3",
+      "ngcc-notes:hash-05-p2",
+      "cryptverify:cv-f3520c87f6"
+     ],
+     "match_notes": {
+      "cryptverify:cv-f3520c87f6": "两者都是：`Padding` 对非整字节消息不屏蔽末字节的未用位就加入分隔位，声明长度之外的位影响填充结果。"
+     }
+    },
+    {
+     "id": "hash-05-4",
+     "title": "末块计数器可抵消并暴露链值",
+     "summary": "三种 uHash 的末轮通过异或分支计数器与普通压缩区分，报告指出该计数器可被消息内容抵消。在共享未知且按分块对齐的前缀时，报告在三种提交库上分别用 2、3、4 次选择查询恢复完整链值，并预测未经查询的后续消息摘要。该结果与规范的抗长度扩展论证及不可区分性声明冲突，报告也指出按块对齐的秘密前缀 MAC 可被伪造。所报关系依赖共享前缀的多次查询，未给出单摘要扩展、碰撞、原像或第二原像。",
+     "scope": "design",
+     "affected": "uHash-512/768/1024 规范、参考及优化实现",
+     "items": [
+      "ngcc:hash-05-4"
+     ]
+    },
+    {
+     "id": "hash-05-5",
+     "title": "CryptHash 对不支持的摘要长度返回成功",
+     "summary": "三种 uHash 的参考与优化实现中，CryptHash 收到 512、768、1024 之外的 digest_len_bits 时返回 0，摘要缓冲区保持原样。各实例也会接受另外两种受支持的长度，并调用相应变体，因为入口未校验 DIGEST_BIT_LENGTH。论坛在全部六个实例中通过预填缓冲区并检查返回值复现了这一行为，ngcc.dev 也验证了参考实现对不支持长度的处理。",
+     "scope": "implementation",
+     "affected": "uHash-512/768/1024 参考及优化实现的 CryptHash",
+     "items": [
+      "forum:I2PMPUCQDTRE4BOXJFJXI6UY2ZEILOKI",
+      "ngcc:hash-05-5",
+      "ngcc-notes:hash-05-p4"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证传入不支持的长度或其他变体长度时的行为。"
+     }
+    },
+    {
+     "id": "hash-05-6",
+     "title": "32 位长度截断导致长消息碰撞和崩溃",
+     "summary": "三种 uHash 的参考与优化实现将填充和处理所需的 64 位计数转换为 32 位有符号 int。报告在特定 GiB 级输入长度上观察到实现只处理消息前缀，实测得到同长度和跨长度的全摘要碰撞。两处来源也都报告了六个实例在 2 GiB 输入下崩溃，论坛在独立启动的进程中复验了碰撞和故障。",
+     "scope": "implementation",
+     "affected": "uHash-512/768/1024 参考及优化实现",
+     "items": [
+      "forum:Z4T3YCNF4QQAQDNLC3IJWFMJVU3OI6EY",
+      "ngcc:hash-05-6",
+      "ngcc-notes:hash-05-p3"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 775、519、263 位；这个截断要到 GiB 量级的消息才出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "forum-cf4478c6ac",
+     "title": "uHash512 泄漏未使用的 K0 缓冲区",
+     "summary": "参考实现的 uHash512 分配了一个 128 字节的 K0 堆缓冲区，既不使用也不释放。在保留该分配调用的构建中，每次调用泄漏 128 字节，论坛用 Valgrind 测得连续两次调用共泄漏 256 字节。论坛还观察到常见优化构建可以消除这次分配。",
+     "scope": "implementation",
+     "affected": "三个参考实现目录中的 uHash512 路径",
+     "items": [
+      "forum:IA2QYPARO6M6W3TDMS3YU4EEZQ6DLRJF"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "这是内存泄漏，不改变摘要。 CryptVerify 证明的是输出与规格相等以及执行中没有越界和未定义行为，不检查分配的内存是否释放。"
+     }
+    },
+    {
+     "id": "forum-4d07b15508",
+     "title": "参考实现写入前未检查内存分配结果",
+     "summary": "三种 uHash 的参考实现使用 Padding 和 BlockCipher 所需的堆缓冲区时，部分 malloc 返回值未经检查便用于写入，已有的空指针检查位于退出时的释放逻辑。论坛通过注入分配失败，在三个参考变体中复现了空指针写入引发的 SIGSEGV，并指出使用栈缓冲区的优化实现不受影响。",
+     "scope": "implementation",
+     "affected": "uHash-512/768/1024 参考实现",
+     "items": [
+      "forum:IA2QYPARO6M6W3TDMS3YU4EEZQ6DLRJF"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "SAW 的内存模型里内存分配不会失败，证明不会走到 malloc 返回 NULL 后写入的分支。"
+     }
+    },
+    {
+     "id": "cv-67eff60afd",
+     "title": "分支掩码 j−1 与末次迭代密钥掩码在位串中的位置未定义",
+     "summary": "- PDF 把 `j−1` 异或到 256 位的分支输入、把分支序号的掩码异或到 1024 位的密钥，但没有说明这些小整数落在位串的哪些位上。\n- 参考实现把两种掩码都放在各自位串的最后一个字节（分支输入的第 248 至 255 位、密钥的第 1016 至 1023 位），高位在前。",
+     "scope": "documentation",
+     "affected": "uHash-512、uHash-768、uHash-1024",
+     "items": [
+      "cryptverify:cv-67eff60afd"
+     ]
+    },
+    {
+     "id": "cv-a325d312bf",
+     "title": "轮常量 RC_i 注入 K₂ 的位置未定义",
+     "summary": "- PDF 的 KeySchedule 给出 32 位常量 `RC_i` 及其字节的拼接次序，没有说明这 32 位异或到 128 位的 `K₂` 的哪一段。\n- 参考实现把 `RC_i` 的四个字节按书写次序异或到 `K₂` 的前四个字节，即 `K₂ ⊕ (RC_i ‖ 0^96)`。",
+     "scope": "documentation",
+     "affected": "uHash-512、uHash-768、uHash-1024",
+     "items": [
+      "cryptverify:cv-a325d312bf"
+     ]
+    },
+    {
+     "id": "cv-7b18ab63ad",
+     "title": "状态、密钥和摘要的外部序列化以及 32 位字循环移位的字节序未定义",
+     "summary": "- PDF 用位串和 32 位字描述运算，没有说明测试向量的字节如何对应到位串、IV 各字段的字节、各 256 位分支和 128 位密码字的拼接次序，以及置换表所用的半字节编号。\n- 参考实现按书写次序读取字节，字节内高位在前；每四个连续字节按最高有效字节在前解释为一个 32 位字；摘要按分支次序依位串顺序写出。",
+     "scope": "documentation",
+     "affected": "uHash-512、uHash-768、uHash-1024",
+     "items": [
+      "cryptverify:cv-7b18ab63ad"
+     ]
+    },
+    {
+     "id": "hash-05-p1",
+     "title": "末次迭代的密钥调整量是 j+14，规范是 j+15",
+     "summary": "规范 §1.2.5 / Algorithm 1 第 14 行规定分支密钥为 K_l ⊕ (j+15)，即 16、17、…。三个实例的实现实际使用 K ⊕ 15、16、17、18，即 K_l ⊕ (j+14)。照规范实现会得到不同的摘要，随附 KAT 固化了这个差一。调整量仍然非零且互不相同，对安全没有实质影响。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-05-p1",
+      "cryptverify:cv-0252556ba2"
+     ],
+     "match_notes": {
+      "cryptverify:cv-0252556ba2": "两者都是：末次迭代的密钥掩码，PDF 为 j+15，参考实现为 j+14。"
+     }
+    }
+   ]
+  },
+  "Cuishen": {
+   "findings": [
+    {
+     "id": "forum-a4473bbb71",
+     "title": "消息扩展中存在八维不变子空间",
+     "summary": "ISCAS指出，在Cuishen的1024位消息寄存器中，满足m_{2j}=m_{2j+1}=b_jU（U=2^64-1，b_j∈{0,1}）的256个消息构成一个不变子空间，消息更新在其上化为(b_0,…,b_7)的循环置换，并在全部64轮中保持，共形成36个周期为1、2、4或8的循环。由此在同一链值H和计数器t下可构造轮密钥差分周期为8的消息对（ΔW_{i+8}=ΔW_i），但各轮密钥本身仍含随链值和计数器变化的部分，不一定重复。穷举枚举和独立实现验证了该结构，但这256个消息在Cuishen-512、-768、-1024下给出256个不同摘要，因此并未构成对完整哈希函数的碰撞攻击。设计者确认了该性质，但不认为它构成弱点；报告者随后同意该观察仅限于消息扩展，未发现其影响内部密码的状态或压缩函数，应称为结构性质而非弱点。",
+     "scope": "design",
+     "affected": "Cuishen-512, Cuishen-768, Cuishen-1024（消息扩展）",
+     "items": [
+      "forum:EUZAQKMNDWWSLOVQKEDOQWGQ6CXQ2VW7",
+      "forum:S4B26P6VK4SEFSPZCK27AR47XS333JKW",
+      "forum:F3DBZOBDNTD3HMJVZCG22QJEYYTUK6QD"
+     ],
+     "response": "disputed",
+     "response_note": "设计团队确认不变子空间和周期性子消息差分确实存在，但认为消息扩展无需表现为随机函数，该性质并不意味着内部密码状态停留在不变子空间中，未证明有具体安全影响就不应称为弱点。"
+    },
+    {
+     "id": "hash-06-1",
+     "title": "缩减轮Octarx差分概率数据与概率1路径矛盾",
+     "summary": "规范§5.2.1给出的缩减轮Octarx最优差分概率（如Case 1中Octarx-256在4、5、6轮为2^-2、2^-5、2^-13，Octarx-512在4、5轮为2^-6、2^-16）被概率1的差分路径推翻：每个新消息字在生成三轮后进入轮密钥一次，两个轮密钥字作为同一加法的两个加数，旋转后仅最高位不同的两个消息字可在同一轮内抵消。Octarx-256在字12和字5上取差分2^56和2^43时，6轮内状态差分为零；Octarx-512取四字差分时5轮内同样为零。将参考代码截断到6轮（Cuishen-512）或5轮（Cuishen-768、-1024）后，对1,000对随机消息全部得到完整摘要碰撞，bit 40的变体在1,000对中成立497对；多一轮或完整64轮均无碰撞。Monte Carlo实验也与Case 2和Case 4的数据矛盾（Octarx-512 6轮实测2^-3.2、Octarx-256 7轮实测2^-3.0，而规范所给界为2^-14和2^-10）。该发现导致所给数据低估了攻击者在前5到6轮（约占9%的轮数）中可免费获得的优势，但基于数据衰减的安全论证尚未从修正后的起点重新推导，也未发现针对更多轮数的攻击。",
+     "scope": "design",
+     "affected": "Cuishen-512, Cuishen-768, Cuishen-1024（规范§5.2.1 Case 1、2、4）",
+     "items": [
+      "ngcc:hash-06-1"
+     ]
+    },
+    {
+     "id": "cv-1bce22e1a0",
+     "title": "非整字节消息：末字节有效位的位置未规定",
+     "summary": "- PDF 以长度为 `ℓ` 位的位串 `M` 定义输入，并规定在消息末尾追加零位。\n- 当 `ℓ` 不是 8 的倍数时，PDF 未说明字节接口中的最后 `ℓ mod 8` 个消息位放在末字节的哪些位置。\n- 三个参考实现均保留末字节的高 `ℓ mod 8` 位，并清除其余低位。",
+     "scope": "documentation",
+     "affected": "Cuishen-512、Cuishen-768、Cuishen-1024",
+     "items": [
+      "cryptverify:cv-1bce22e1a0"
+     ]
+    },
+    {
+     "id": "hash-06-p1",
+     "title": "Algorithm 1 的分块数 N = ⌊ℓ/1024⌋ 与填充规则不一致",
+     "summary": "§3.1 和 Algorithm 1 第 6 行规定完整迭代块数 N = ⌊ℓ/1024⌋，但当 ℓ mod 1024 超过终结块容量（n = 256 时 > 768，n = 512 时 > 512）时与填充规则矛盾：例如 ℓ = 1000、n = 256 时填充后为 1792 位，必须吸收一个完整块，而 ⌊1000/1024⌋ = 0。实现的做法是对的：余长超过终结块容量时多压缩一个补零块，再用全零终结块。这是规范的缺陷，Algorithm 1 在这些长度上没有定义摘要。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-06-p1",
+      "paper:hash-06",
+      "cryptverify:cv-a49a1bf270"
+     ],
+     "match_notes": {
+      "cryptverify:cv-a49a1bf270": "两者都是：Algorithm 1 的 N = ⌊ℓ/1024⌋ 在余长超过终结块容量时与填充规则不一致，实现多压缩一个补零块。"
+     }
+    },
+    {
+     "id": "hash-06-p2",
+     "title": "128 位计数器只实现了 64 位",
+     "summary": "`compress_one_block()` 和 `finalization()` 把 128 位计数器 Cnt 的高半部固定为 0。规范 §1 声称支持最长 2^128 − 1 位的消息，§2 把 Cnt 定义为 128 位，实现因此把可区分的消息长度限制在 2^64 − 1 位。经 ICCS 接口（长度为 unsigned long long）不可达，但规范声称的能力没有实现。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-06-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 1031 位。计数器高 64 位只在消息长度达到 2^64 位以上时才有区别，而接口的长度参数本身只有 64 位，这种输入无法构造，固定长度的等价性证明也区分不出来。"
+     }
+    }
+   ]
+  },
+  "Dragon": {
+   "findings": [
+    {
+     "id": "hash-07-1",
+     "title": "参考版 XOF 的逐位分支泄露信息",
+     "summary": "参考版 Dragon-XOF-256、Dragon-XOF-384 和 Dragon-XOF-512 的 `copy_bits_msb` 根据每个输出位的值选择分支，而在密钥派生用途中，XOF 输出是秘密。ngcc.dev 报告称，Clang 在所测配置中保留该分支，GCC 在 `-O0` 下保留该分支，在 `-O2` 下未测得这种计时依赖。对 Dragon-XOF-256 的本地测量显示，运行时间随输出块的汉明重量变化；能观察分支方向的一方可获知各输出位，但报告未演示输出恢复。",
+     "scope": "side-channel",
+     "affected": "x86 和 ARM 参考版 Dragon-XOF-256、Dragon-XOF-384、Dragon-XOF-512（Clang 或 GCC -O0）",
+     "items": [
+      "forum:MZGRNYSEX6NDIXNGY4KML4ULM2FXMKX3",
+      "ngcc:hash-07-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Dragon 团队称已将条件位赋值改为算术赋值，建议部署时使用优化版或修订后的参考版，并附上 ngcc.dev 尚未评估的更新包。"
+    },
+    {
+     "id": "hash-07-2",
+     "title": "固定输出接口忽略请求长度",
+     "summary": "Dragon-512、Dragon-768 和 Dragon-1024 的 `CryptHash` 忽略 `digest_len_bits`，始终返回 0 并写入完整的 64、96 或 128 字节摘要。调用方按较短的请求长度分配缓冲区时会发生越界写入，论坛报告通过哨兵检查和 AddressSanitizer 复现了这一行为，并指出请求较长时尾部字节不会被写入。ngcc.dev 的测试覆盖全部 18 套固定输出实现，均观察到完整摘要写入；报告未显示秘密泄露或密码学攻破。",
+     "scope": "implementation",
+     "affected": "x86 和 ARM 上 Dragon-512、Dragon-768、Dragon-1024 的参考、优化和附加实现（共 18 套）",
+     "items": [
+      "forum:IMWDGRNB2DU7SUEW75S4AJTJILCGQFFW",
+      "forum:MZGRNYSEX6NDIXNGY4KML4ULM2FXMKX3",
+      "ngcc:hash-07-2",
+      "ngcc-notes:hash-07-p1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Dragon 团队称已在全部 18 套实现的 `CryptHash` 入口加入检查，若 `digest_len_bits` 不等于 `DIGEST_BIT_LENGTH`，就会在读取消息或写入输出前返回 -1，并附上 ngcc.dev 尚未评估的更新包。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者传入其他长度时的行为。"
+     }
+    },
+    {
+     "id": "cv-b735878e2f",
+     "title": "消息输入接口未规定字节内位序和末字节有效位的位置",
+     "summary": "- PDF 以比特串定义消息，规定了速率块内 64 位字的顺序及其到状态 lane 的映射，但未规定外部输入字节内的位序。\n- 参考实现按最高有效位优先解释输入字节，并按大端顺序将连续八个字节装入一个 64 位字。\n- 当消息长度不是 8 的倍数时，参考实现保留末字节的高 `msg_len_bits % 8` 位，忽略其余低位，并紧接有效位写入填充位 `1`。",
+     "scope": "documentation",
+     "affected": "Dragon-512、Dragon-768、Dragon-1024、Dragon-XOF-256、Dragon-XOF-384、Dragon-XOF-512",
+     "items": [
+      "cryptverify:cv-b735878e2f"
+     ]
+    },
+    {
+     "id": "hash-07-m1",
+     "title": "第二原像安全证明存在缺口",
+     "summary": "Dragon 的候选特定第二原像安全证明存在缺口。\n\n适用范围与条件：未证明完整第二原像攻击。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-07"
+     ]
+    }
+   ]
+  },
+  "Duet": {
+   "findings": [
+    {
+     "id": "hash-08-1",
+     "title": "Duet-768参考实现越界读取栈数组",
+     "summary": "Duet-768参考实现中，sigma_permutation 读取了 block[17]（CryptHash_Duet-768.c:288），但传入的参数是17个字的数组 SigmaMi[WORDS_r]，最后一个合法下标为16，因此每处理一个吸收块就会在栈上越界读取8字节。读出的值 w17 从未被使用，摘要值和已知答案测试都不受影响。在未优化构建下，AddressSanitizer 对任意消息都会报告 stack-buffer-overflow；在 -O1 和 -O2 下，UndefinedBehaviorSanitizer 也会报告此发现，而这条无用的读取在优化后本会被删除。该发现已由 sanitizer 复现确认。",
+     "scope": "implementation",
+     "affected": "Duet-768 reference implementation",
+     "items": [
+      "ngcc:hash-08-1",
+      "ngcc-notes:hash-08-p2",
+      "cryptverify:cv-e1cc4de340"
+     ],
+     "match_notes": {
+      "cryptverify:cv-e1cc4de340": "两者都是：Duet-768 参考实现的 sigma_permutation 读取 17 字数组之外的 block[17]。"
+     }
+    },
+    {
+     "id": "hash-08-2",
+     "title": "超出摘要长度的输出不符合规范定义的XOF",
+     "summary": "规范中的可扩展输出每步挤出 h 比特（§2.1、§2.5、Algorithm 1），但 CryptHash 接受 1 到 8192 的任意 digest_len_bits，且其挤出步骤每步最多复制 c 比特的 capacity。Duet-512 和 Duet-768 的 capacity 比摘要宽64比特，Duet-1024 宽128比特。与按规范独立编写的模型对比，所有129个不超过 h 比特的输出都一致；更长的输出从第 h 比特起不同，其中第 h 到 c−1 比特正是规范不输出的 capacity 尾部，并且都与每步挤出 c 比特的模型一致。README.md 要求 digest_len_bits 等于摘要长度，已知答案测试也未覆盖更长的输出，固定长度摘要不受影响；但该发现对所声称安全性质的影响尚无定论，因为泄露 capacity 尾部会使挤出阶段的隐藏状态从 r + c − h 比特降到 r 比特。",
+     "scope": "implementation",
+     "affected": "Duet-512/-768/-1024; reference, AVX2, AVX-512, NEON",
+     "items": [
+      "ngcc:hash-08-2",
+      "ngcc-notes:hash-08-p1"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度（512/768/1024），此时按 c 取位与按 h 取位结果相同；差异只在请求超过 h 位的输出时出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "hash-08-m1",
+     "title": "公共接口未规定非固定输出长度的接受、拒绝与实例选择规则",
+     "summary": "Duet 公共接口未规定非固定输出长度的接受、拒绝及实例选择规则。\n\n适用范围与条件：局限 API 合同；固定配置密码学安全未被破坏。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-08"
+     ]
+    },
+    {
+     "id": "hash-08-p3",
+     "title": "模式与置换之间的字映射未规定",
+     "summary": "§2.6 把置换状态描述为按列排序的 5 × m 数组（t = 5j + i），但规范没有说明模式交给 f_s 的 (r + c) 位串 R‖C 如何映射到这些字，也没有说明消息字节如何映射到 64 位字。实现采用大端 64 位字、速率在线性下标 0 至 r/64−1、容量紧随其后，这多半是本意，但独立实现者没有规范性的依据。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-08-p3",
+      "cryptverify:cv-26a5332e51"
+     ],
+     "match_notes": {
+      "cryptverify:cv-26a5332e51": "两者都是：规范没有规定置换状态数组与位串、字节之间的映射，实现用大端 64 位字。"
+     }
+    }
+   ]
+  },
+  "Eijen": {
+   "findings": [
+    {
+     "id": "hash-09-1",
+     "title": "填充位序不一致导致平凡碰撞",
+     "summary": "参考实现和优化实现在处理整字节消息与末字节不足八位的消息时采用了不同的位序约定，使不同的比特串得到相同的填充结果。ngcc.dev 在 Eijen-256 上验证了一组碰撞，并报告该缺陷可平凡利用，影响全部五组参数。",
+     "scope": "implementation",
+     "affected": "Eijen-256、Eijen-384、Eijen-512、Eijen-768、Eijen-1024 的参考及优化实现",
+     "items": [
+      "ngcc:hash-09-1",
+      "ngcc-notes:hash-09-p1",
+      "cryptverify:cv-47c4f79753"
+     ],
+     "match_notes": {
+      "cryptverify:cv-47c4f79753": "两者都涉及填充分隔位的编码：整字节消息用 0x01，非整字节消息用 0x80 >> partial_bits，两种位序约定并存；ngcc.dev 由此给出平凡碰撞。"
+     }
+    },
+    {
+     "id": "hash-09-2",
+     "title": "跨实例摘要后缀关系破坏域分离",
+     "summary": "Eijen-512、Eijen-768 和 Eijen-1024 共用 2048 位置换和全零初始状态，随速率变化的容量前馈边界可导致可预测的跨实例摘要后缀关系。论坛报告称三组实例配对的三块构造均为 8/8 成功，设计团队独立确认了问题，但公开帖未给出具体见证，ngcc.dev 未复现该三块构造。Iphe 线程的后续分析指出了更简单的单块关系，ngcc.dev 在归档实现中用三条消息验证了该关系。报告认为这些关系破坏了实例间的域分离，但不直接推翻单实例的抗碰撞性。",
+     "scope": "design",
+     "affected": "Eijen-512、Eijen-768、Eijen-1024",
+     "items": [
+      "forum:3KZDO7FTB6ELVWL2ILGNXP256XCJBBES",
+      "forum:LZYIEYXZWH7LADLHM64NH2G4MDTOQ6DK",
+      "forum:ZWEUZVA7PCY53H4I6HFGYZQIHPV4CUOO",
+      "forum:BWXG6OPAIQL32FMWWYJ3C4D6QMRGHGP4",
+      "ngcc:hash-09-2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认了域分离问题，并宣布采用完整的 pad10*1 填充和统一的小端序列化，在保存末块前馈容量之前注入摘要长度。"
+    },
+    {
+     "id": "hash-09-3",
+     "title": "末块前馈公式与代码及向量相差一位",
+     "summary": "规范 §2.3 的末块容量前馈包含常量 1_c，参考与优化实现则在注入该常量前保存容量，附录 B 和提交的 KATs 均与代码一致。报告指出，按公式计算时，五个实例的摘要均会固定翻转最后一个 64 位字的最高位，这一差异没有安全影响。独立模型对 90 条字节对齐消息的比对均观察到这一位差异。",
+     "scope": "documentation",
+     "affected": "Eijen-256、Eijen-384、Eijen-512、Eijen-768、Eijen-1024 的规范 §2.3、附录 B、参考及优化实现与 KATs",
+     "items": [
+      "ngcc:hash-09-3",
+      "ngcc-notes:hash-09-p2",
+      "paper:hash-09",
+      "cryptverify:cv-0210d88757"
+     ],
+     "match_notes": {
+      "cryptverify:cv-0210d88757": "两者都是：§2.3 的末块容量前馈公式包含标记常量，代码、附录 B 和 KAT 用的是注入标记前保存的容量。"
+     }
+    },
+    {
+     "id": "cv-9a9228e7e1",
+     "title": "输入与摘要编码：缺少通用的字节与 64 位字转换规则",
+     "summary": "- §2.3 用位串定义吸收和固定长度摘要提取，§2.4 给出状态字索引。\n- 附录 B.1 的 `abc` 示例展示了小端装载以及按位置排列的摘要字，正文缺少适用于一般消息和摘要字节串的转换规则。\n- 五个参考实现把每 8 个填充后字节装入一个小端 64 位字，并按索引递增依次输出最右侧摘要字，每个字按小端写出。",
+     "scope": "documentation",
+     "affected": "Eijen-256、Eijen-384、Eijen-512、Eijen-768、Eijen-1024",
+     "items": [
+      "cryptverify:cv-9a9228e7e1"
+     ]
+    },
+    {
+     "id": "hash-09-p3",
+     "title": "1_c 的置位位置表述含糊",
+     "summary": "§2.3 说“在小端字节序下，1_c 的最后一个 64 位字表示为 (10000000, 00000000, …)”，读起来是该字的第 0 个字节为 0x80，即字值 0x0000000000000080；实现用 `1 << 63` = 0x8000000000000000，小端序列化后 0x80 在最后一个字节。两种都是容量最后一个字里的单个位，域分离都成立，但规范的这句话没有把位置定死。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-09-p3",
+      "cryptverify:cv-4ab6192c8e"
+     ],
+     "match_notes": {
+      "cryptverify:cv-4ab6192c8e": "两者都是：§2.3 对末块容量标记 1_c 的小端字节表示，与实现（和附录 B.1）使用的 0x8000000000000000 不一致。"
+     }
+    }
+   ]
+  },
+  "FEILIAN": {
+   "findings": [
+    {
+     "id": "hash-10-1",
+     "title": "填充内存分配失败时返回成功的全零摘要",
+     "summary": "FEILIAN 的 `pad_message` 在填充消息内存分配失败时返回零，哈希核心随后将摘要清零，而公共 `CryptHash` API 仍返回成功。在受限地址空间下，两个不同的 16-MiB 字节对齐消息均返回 0 并得到相同的全零 512 位摘要；内存充足时的对照实验得到不同摘要，普通 FEILIAN512 KAT 也能通过。Mounir Idrassi 的源码审查确认 FEILIAN_SIMD512/768/1024 优化实现存在相同失败路径，这扩大了受影响范围，但不是一个独立漏洞。该发现依赖资源条件，属于实现层面的虚假成功，不是成功执行的 FEILIAN 构造本身的碰撞。",
+     "scope": "implementation",
+     "affected": "Reference and optimized FEILIAN512/768/1024 C implementations",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI",
+      "ngcc:hash-10-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队承认该实现问题，并在勘误中说明内部哈希函数会检测到 pad_message 返回的 0 并返回 -1，CryptHash() 传播该错误，不再写出全零摘要。",
+     "missed": {
+      "kind": "resource",
+      "reason": "SAW 的内存模型里内存分配不会失败，证明不会走到分配失败后返回全零摘要的分支。"
+     }
+    },
+    {
+     "id": "hash-10-2",
+     "title": "1SC/4SC/8SC RTL 存在补零扩展的平凡碰撞",
+     "summary": "提交的 1SC、4SC、8SC SystemVerilog 封装用只统计已完成分组的 `hashed_bits_reg` 生成 `cf_domain`，压缩时不包含当前分组的长度，这与规范 §2.3 不符。由于填充只补零，最终分组标志也无法区分仅在末尾零字节上不同的最终分组。字节消息 `0x61` 与 `0x6100` 经完整 RTL 仿真，在 1SC、4SC、8SC 中得到相同的 1024 位摘要，可以直接构成全轮碰撞，无需搜索。2SC 在压缩前计入当前分组，对这组消息给出不同摘要，可作对照。该发现破坏的是提交的硬件哈希实现，不影响计数正确的 C 实现。",
+     "scope": "implementation",
+     "affected": "FEILIAN_1SC, FEILIAN_4SC, FEILIAN_8SC RTL",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI",
+      "ngcc:hash-10-2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队承认 1SC/4SC/8SC 在 hashed_bit_length 计数上有误，并说明已按 2SC 的做法让压缩输入包含当前分组长度，同时在压缩事务被接受时锁存消息分组、域（含最终标志和累计比特数）以及初始链值状态。",
+     "missed": {
+      "kind": "unverified",
+      "reason": "CryptVerify 只验证参考 C 实现，提交包里的 RTL 不在验证对象内。"
+     }
+    },
+    {
+     "id": "hash-10-3",
+     "title": "规范、附录B示例与RTL定义的FEILIAN变体互不兼容",
+     "summary": "多处定义相互冲突：第 2 章印出的 IV 第 7 字为 `3D84...`，而其声明的 pi 推导、C 代码和 RTL 给出的是 `3F84...`；AddConstant 示意图中 tweak 与常数所在的行，与附录 A、C 代码和 RTL 的位置相反。C 与 2SC 按高字在前编码 128 位计数器，1SC/4SC/8SC 则按低字在前编码；四个 RTL 包都硬编码版本 `0x400` 和 1024 位摘要，而 README 把 1SC/4SC 标为 512 位设计。附录 B 内部也不一致：对六个示例逐一复算可知，1024 位示例使用真实累计消息长度，512/768 位示例使用累计填充分组长度，后一种约定丢失了逻辑长度绑定。C 实现及其 KAT 使用真实长度，因此这是歧义和一致性缺陷，未对 C 实现构成全轮攻击。",
+     "scope": "design",
+     "affected": "FEILIAN specification, Appendix B examples, RTL packages",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI",
+      "ngcc:hash-10-3",
+      "ngcc-notes:hash-10-p2",
+      "ngcc-notes:hash-10-p3",
+      "paper:hash-10"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队称这些属于规范笔误和实现问题并予以承认，勘误中修正了 IV_7、轮常数位置、附录 B.2/3 示例和计数器字注释，统一了四个 RTL 的计数器字序，修正了 README，并让四种 RTL 架构都支持 512/768/1024 三种摘要。"
+    },
+    {
+     "id": "hash-10-4",
+     "title": "C实现对非整字节消息会哈希其范围外的存储位",
+     "summary": "对于非字节对齐的输入，`pad_message` 复制 `(msg_bits + 7) / 8` 个完整字节，但没有屏蔽末字节中未使用的低位。按 API 声明的长度，这些位不属于消息，而 §2.3 规定的是补零填充。因此，字节缓冲区 `80` 与 `81` 在都被声明为同一个 1 比特消息 `1` 时，在所有 C 实例中都给出不同摘要。KAT 的生成器会清除未用位，所以通过 KAT 并不覆盖这一情况。这是比特串 API 的正确性缺陷，尚未演示不同比特串之间的碰撞。",
+     "scope": "implementation",
+     "affected": "Reference and optimized FEILIAN512/768/1024 C implementations",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI",
+      "ngcc:hash-10-4",
+      "ngcc-notes:hash-10-p1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队承认该发现，并说明修订后的 pad_message() 在 msg_bits % 8 != 0 时，会在复制输入后先清除末字节中未使用的低位，再进行压缩。",
+     "missed": {
+      "kind": "version",
+      "reason": "CryptVerify 验证的参考实现在消息不是整字节时会清零末字节的未用低位（ CryptVerify 的发现报告里记着这一行为，证明对包含未用位在内的全部消息字节成立），与被报告的版本行为不同； CryptVerify 拿到的代码应是设计方勘误之后的版本，这个缺陷在其中已不存在。"
+     }
+    },
+    {
+     "id": "hash-10-5",
+     "title": "C实现的输入长度转换与填充运算未做溢出检查",
+     "summary": "公共 API 接受 `unsigned long long` 类型的比特长度，但不检查是否可表示就直接转换为 `size_t`；`pad_message` 中的 `msg_bits + 7` 取整和填充长度相加也没有溢出检查。在 `size_t` 较窄的平台上，合法的 API 取值会被截断；即使宽度相同，接近 `SIZE_MAX` 的值在取整时也会回绕。这是平台相关、极端输入下的接口约定缺陷：在 64 位平台上需要接近 2^64 比特的输入才会触发，尚未演示普通输入下的碰撞或越界访问。",
+     "scope": "implementation",
+     "affected": "Reference and optimized FEILIAN512/768/1024 C implementations (narrow size_t platforms)",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI",
+      "ngcc:hash-10-5"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队承认该发现，并说明 CryptHash() 在转换为 size_t 前会检查长度是否可表示，pad_message() 改用除法和取余计算取整，并在计算分配大小前检查 num_blocks > SIZE_MAX / BLOCK_BYTES。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 1031 位，并在 64 位目标上进行；溢出只在接近 2^64 的长度或 size_t 较窄的平台上出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "forum-b5f460e440",
+     "title": "输出长度参数未区分截断与命名变体选择",
+     "summary": "Idrassi 的评审报告（R4）指出，六个 C 实现的输出长度参数需要区分“截断输出”和“选择某个命名的 FEILIAN 变体”。提供的规范输入 KAT 并不检验这类接口条件。来源中只有这一定性意见，没有给出具体的攻击或碰撞。",
+     "scope": "implementation",
+     "affected": "FEILIAN C implementations (CryptHash API)",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队称，为防止不合规用法，修订后的 FEILIAN 哈希函数会检查请求的摘要长度是否与当前版本（512、768、1024）一致，不一致时返回错误。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有考察输出长度参数取其他值时应当表示截断还是选择变体。"
+     }
+    },
+    {
+     "id": "forum-bf6152e05a",
+     "title": "模式证明与安全声明及MAC/KDF/XOF论证不充分",
+     "summary": "Idrassi 的评审（R6/R7）指出，模式证明所建模的接口与规范中的哈希不同，其各项理想化假设能否组合成立也没有得到论证。统计测试和扩散观察并不能支撑所声称的完整构造安全余量；所提出的 MAC、KDF、XOF 用法也需要精确的定义、假设和单独的安全论证。评审同时说明，这些发现并不构成对正确编码的软件哈希的全轮密码分析攻破。",
+     "scope": "design",
+     "affected": "FEILIAN security proof and MAC/KDF/XOF claims",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H",
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI"
+     ],
+     "response": "replied",
+     "response_note": "设计团队认为这些问题并非 FEILIAN 独有，而是关乎哈希函数及其应用的一般理论与实践，表示将另发邮件说明其看法；勘误中仅调整了不可区分性证明草图的记号，并增加了一条说明 XOF 与 FEILIAN 哈希关系的注释。"
+    },
+    {
+     "id": "forum-8f30038f38",
+     "title": "共享测试基础设施（DRNG/KAT）存在可移植性与错误传播缺陷",
+     "summary": "Idrassi 的评审（R8）指出，署名 ICCS 的 DRNG 和 KAT 支持代码存在可移植性和错误传播方面的缺陷，影响测试向量生成的可靠性，需要与基础设施提供方协调处理。评审说明，这不会使其一致性检查中使用的固定消息/摘要对失效。",
+     "scope": "implementation",
+     "affected": "ICCS-attributed DRNG and KAT support code",
+     "items": [
+      "forum:ID3VJ4CKW5F4LAVDECLBPJ4F42PLAH6H",
+      "forum:QLTCIGI5DSY5OWGIRROMEHQKROU46E7H"
+     ],
+     "response": "replied",
+     "response_note": "设计团队指出所有参赛算法都使用这套测试基础设施，建议评审者将该发现反馈给 NGCC 组委会。",
+     "missed": {
+      "kind": "unverified",
+      "reason": "DRNG 和 KAT 驱动是测试基础设施，不是被验证的哈希实现； CryptVerify 只用提交的 KAT 文件，不验证生成它们的代码。"
+     }
+    },
+    {
+     "id": "forum-cc9302a465",
+     "title": "RTL中间状态暴露与密钥使用时的清除要求",
+     "summary": "设计团队的勘误中提到，Idrassi 的评审报告（R7）涉及 RTL 中间状态暴露，以及在密钥相关用法下的状态清除要求。来源中只有勘误里的这一概述，没有给出具体利用方式或证据。",
+     "scope": "implementation",
+     "affected": "FEILIAN_1SC, FEILIAN_2SC, FEILIAN_4SC RTL",
+     "items": [
+      "forum:AG7IF2EN7GBMQX4HHTUAWQXDUKRNWOMI"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队称 1SC、2SC、4SC 核心现在只在哈希完成后才输出摘要，顶层 MMIO 读取路径也只允许读取已完成的哈希。",
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是 RTL 实现的问题， CryptVerify 只验证参考 C 实现。"
+     }
+    },
+    {
+     "id": "cv-9fa65b59fe",
+     "title": "消息填充未规定末尾不足一字节时有效位的位置",
+     "summary": "- PDF 规定在不足 1024 位的末块后补零，未说明以字节数组传入消息时，末字节的有效位从哪一端开始存放。\n- 三种参考实现均在消息长度不是 8 的倍数时保留末字节的高 `msg_bits % 8` 位，并将未用低位清零。\n- 对于长度为整字节的消息，代码不执行末字节掩码操作。",
+     "scope": "documentation",
+     "affected": "FEILIAN-512、FEILIAN-768、FEILIAN-1024",
+     "items": [
+      "cryptverify:cv-9fa65b59fe"
+     ]
+    },
+    {
+     "id": "hash-10-p4",
+     "title": "消息字与摘要字的字节序未规定",
+     "summary": "规范没有说明消息字节映射到 64 位字 m0..m15 的字节序，也没有说明摘要字的序列化顺序。实现在每个 64 位字内使用小端（`load_block`、`store_state`）。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-10-p4"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格通过了 KAT 门，采用的就是字内小端；各环节的记录里没有把字节序记为“文档未定义”。PDF 的附录 A 附有参考代码，描述阶段可能据此得到了字节序，因而没有当作缺漏。"
+     }
+    }
+   ]
+  },
+  "Garnet": {
+   "findings": [
+    {
+     "id": "hash-11-1",
+     "title": "AES查表泄露状态相关访存",
+     "summary": "Garnet参考实现用随消息变化的哈希状态索引AES T表，并用状态的一位索引约减表。ngcc.dev指出，这会在共享缓存环境中暴露状态相关的访存地址，LK-PQC-Hunter也报告用ctgrind观察到了AES查表。来源未声称实现了原像恢复。",
+     "scope": "side-channel",
+     "affected": "Garnet参考实现各变体",
+     "items": [
+      "forum:AS7TAC22MG7IN3CLQCJF647S33ZTDZ2L",
+      "ngcc:hash-11-1"
+     ]
+    },
+    {
+     "id": "hash-11-2",
+     "title": "Garnet-1024a遗漏速率状态前馈",
+     "summary": "规范§2.5要求对完整状态做Sponge-DM前馈，Garnet-1024a参考实现只异或消息和旧容量状态，遗漏旧速率状态。ngcc.dev用参考函数验证了两种更新的差异，并指出命题2的安全界依赖完整前馈。Sun_Shuzhou报告按规范公式实现后，Garnet-1024a的4,097个KAT_2_12向量全部不匹配。来源未展示碰撞或原像攻击。",
+     "scope": "implementation",
+     "affected": "Garnet-1024a",
+     "items": [
+      "forum:XMHCJQ5IVIRG7QBFBB3E2BYYYMFJXFGO",
+      "ngcc:hash-11-2"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "1024 位的那份参考实现在 CryptVerify 这里对应验证项 Garnet-1024-DM4x4，它在 KAT 测试就失败了（4104 条里 3591 条不符，随附向量属于另一个变体），验证停在 KAT 环节，没有进入写规格和证明，因此没有机会把它的前馈与 §2.5 对照。"
+     }
+    },
+    {
+     "id": "hash-11-4",
+     "title": "吸收块数与规范不一致",
+     "summary": "参考实现处理完按消息字节数计算的完整块后，总会再吸收一个尾块。在特定边界长度上，填充位已位于最后一个完整块中，额外吸收的尾块全为零。论坛和ngcc.dev均报告，按规范公式计算块数时，每个变体有28至56个KAT_2_12向量不匹配，来源未发现安全后果。",
+     "scope": "documentation",
+     "affected": "Garnet-512全部五种速率、Garnet-768、Garnet-1024",
+     "items": [
+      "forum:XMHCJQ5IVIRG7QBFBB3E2BYYYMFJXFGO",
+      "ngcc:hash-11-4",
+      "ngcc-notes:hash-11-p1",
+      "cryptverify:cv-3768a592c0"
+     ],
+     "match_notes": {
+      "cryptverify:cv-3768a592c0": "两者都是：填充位已落在最后一个完整速率块内时，参考实现仍多吸收一个全零块，块数与规范公式不同。"
+     }
+    },
+    {
+     "id": "forum-baf1cdc483",
+     "title": "消息长度注入位置与规范不一致",
+     "summary": "按论坛对规范序列化约定的字面解读，消息长度应注入编号最低的速率字，提交实现则将64位长度同时异或到S0、S5、S10和S15。Sun_Shuzhou报告，按该解读测试时，每种受测配置的4,097个KAT_2_12向量仅空消息匹配。ngcc.dev也报告仅向S0注入长度时得到同样的结果，并指出编码仍是单射，未发现安全后果。",
+     "scope": "documentation",
+     "affected": "Garnet-512全部五种速率、Garnet-768、Garnet-1024",
+     "items": [
+      "forum:XMHCJQ5IVIRG7QBFBB3E2BYYYMFJXFGO",
+      "ngcc-notes:hash-11-p2",
+      "cryptverify:cv-7c779ae1d6"
+     ],
+     "match_notes": {
+      "cryptverify:cv-7c779ae1d6": "两者都是：消息长度在实现中同时注入 S0、S5、S10、S15，规范没有这样规定。"
+     }
+    },
+    {
+     "id": "forum-4b9c207364",
+     "title": "提交包无法复现DM4x4测试向量",
+     "summary": "Sun_Shuzhou报告，按README重建并重新生成官方KAT后，七个主配置的28个文件逐字节匹配，全部3,591个不匹配向量均来自Garnet_1024_DM4x4的四个文件。提交包的规范未定义该变体，现有构建选项也无法生成它。报告者独立推导出的构造通过了该变体全部4,097个KAT_2_12向量。",
+     "scope": "implementation",
+     "affected": "Garnet_1024_DM4x4",
+     "items": [
+      "forum:XMHCJQ5IVIRG7QBFBB3E2BYYYMFJXFGO",
+      "ngcc-notes:hash-11-p3",
+      "cryptverify:cv-48b8adc570"
+     ],
+     "match_notes": {
+      "cryptverify:cv-48b8adc570": "两者都是：Garnet-1024-DM4x4 的 3,591 条 KAT 向量无法由提交的参考实现复现。"
+     }
+    },
+    {
+     "id": "hash-11-3",
+     "title": "32位字节计数导致长消息碰撞和崩溃",
+     "summary": "参考实现的填充或吸收使用32位有符号int处理字节计数，长消息会触发截断或计数器溢出。论坛和ngcc.dev报告在2^35 + 128位消息上复现了Garnet-512全摘要碰撞，ngcc.dev还在GCC -O2构建下复现了Garnet-1024碰撞。两处来源均报告参考实现处理2^34 + 128位消息时崩溃，附加实现也使用同类计数。",
+     "scope": "implementation",
+     "affected": "Garnet-512全部五种速率、Garnet-768、Garnet-1024参考实现及通用附加实现",
+     "items": [
+      "forum:AS7TAC22MG7IN3CLQCJF647S33ZTDZ2L",
+      "ngcc:hash-11-3"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定在 519 至 1031 位；32 位计数的截断要到 GiB 量级的消息才出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "forum-e99002a8fe",
+     "title": "通用附加实现原地写入输入缓冲区",
+     "summary": "论坛和ngcc.dev指出，通用附加实现的CryptHash定义去掉了输入指针的const限定，与提交的头文件声明冲突。源码显示，实现会直接在调用者缓冲区上填充，可能写入只读缓冲区，并会在仅按消息长度分配的字节对齐缓冲区末尾越界写一个字节。ngcc.dev还报告该实现会原地反转字节顺序。",
+     "scope": "implementation",
+     "affected": "hash_garnet_universal.c",
+     "items": [
+      "forum:AS7TAC22MG7IN3CLQCJF647S33ZTDZ2L"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是附加实现的问题， CryptVerify 只验证参考实现。"
+     }
+    },
+    {
+     "id": "hash-11-5",
+     "title": "Garnet-768起始状态使用512位长度",
+     "summary": "规范§2.3要求用摘要位长初始化t0，但附录A和提交实现使用的Garnet-768起始状态可用t0 = 512和counter5逐字复现。ngcc.dev报告，按t0 = 768推导时，起始状态的16个字均不同，空消息和“abc”的摘要也与提交实现不同。附录、代码和KAT彼此一致，来源未发现两种起始状态存在安全弱点。",
+     "scope": "documentation",
+     "affected": "Garnet-768（counter5）的规范及参考、优化和附加实现",
+     "items": [
+      "ngcc:hash-11-5",
+      "paper:hash-11",
+      "cryptverify:cv-d82fa7d4a0"
+     ],
+     "match_notes": {
+      "cryptverify:cv-d82fa7d4a0": "两者都是：Garnet-768 的起始状态按 t0 = 512 而不是 §2.3 规定的 768 计算。"
+     }
+    },
+    {
+     "id": "cv-99e2aea711",
+     "title": "迭代图的逐字挤出读法与摘要的单状态投影不一致",
+     "summary": "- 规格阶段把 §2.5 Fig. 1 的挤出序列读成每次提取一个 128 位字前执行 `P^b`。\n- §2.6 的摘要公式把所有输出字写成同一状态的投影，§4.8 也描述先执行一次预挤出置换，再输出选定状态字。\n- 参考实现按单状态投影输出，Garnet-512 以 `S0, S7, S9, S14` 的次序输出，Garnet-768 以 `S0, S3, S6, S9, S13, S15` 的次序输出。",
+     "scope": "documentation",
+     "affected": "Garnet-512-Cap512、Garnet-512-Cap640、Garnet-512-Cap768、Garnet-512-Cap896、Garnet-512-Cap1024、Garnet-768",
+     "items": [
+      "cryptverify:cv-99e2aea711"
+     ]
+    },
+    {
+     "id": "hash-11-p4",
+     "title": "接口头文件对所有构建都写死同一个实例名和摘要长度",
+     "summary": "随附的接口头文件对所有构建都写死 ALGORITHM_INSTANCE \"Garnet\" 和 DIGEST_BIT_LENGTH 512，各实例的名称和摘要宽度要由外部提供。按提交的样子，KAT 驱动只能靠改头文件来切换实例，ICCS 使用者看到的元数据对八个实例中的七个是错的。另外 `pad_message`、`pad_message2` 在部分文件里不是 static，两个速率变体无法链接进同一程序。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-11-p4"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是构建元数据和符号可见性的问题。 CryptVerify 按每个实例分别指定名称和摘要长度来构建和验证，不检查提交包的头文件默认值是否与各实例相符。"
+     }
+    }
+   ]
+  },
+  "Iphe": {
+   "findings": [
+    {
+     "id": "hash-12-1",
+     "title": "Iphe 跨规格的 512 位输出关联",
+     "summary": "归档版 Iphe-512 与 Iphe-1024 共用零 IV 和同一置换，但速率不同，Sponge-F 的容量前馈抵消使两条消息可被高效构造，使 suffix_512(Iphe-1024(M)) = Iphe-512(M')。ngcc.dev 在七次尝试后找到满足填充规则的样例，并用两个提交版 CryptHash 库验证了该关系，翻转一位的对照消息未满足该关系。设计组随后给出独立的全轮验证样例，所报告的结果属于跨规格区分，未展示针对任一单独规格的碰撞或原像攻击。",
+     "scope": "design",
+     "affected": "共用零 IV 的归档版 Iphe-512、Iphe-1024 及其参考实现",
+     "items": [
+      "forum:4WP4A2LYRID7X3OA76SV4PLXVXW2LVHZ",
+      "forum:3NHT6MB6FTPF63JO7YXX3Y6HH422SQGC",
+      "forum:BWXG6OPAIQL32FMWWYJ3C4D6QMRGHGP4",
+      "ngcc:hash-12-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计组称已为两种规格采用不同 IV，以破坏该构造所需的状态对齐，并更新了规范、参考和优化实现以及 KAT 向量。"
+    },
+    {
+     "id": "hash-12-2",
+     "title": "末块分支泄露消息汉明重量",
+     "summary": "Iphe-512、Iphe-768 和 Iphe-1024 的参考、优化及附加实现均在 load_final_word 中根据末块消息位执行条件分支。论坛报告以 Valgrind 污点检查和固定长度下的指令计数证实这一依赖，ngcc.dev 的本地计时进一步测得运行时间随末块汉明重量变化。以 GCC -O2 编译的参考版 Iphe-512 为例，256 位消息每多一个置位就多执行 3 条指令，测试中的全零消息比随机消息约快 50 个周期。计时结果随主机而异，报告未展示单个位泄露或消息恢复。",
+     "scope": "side-channel",
+     "affected": "Iphe-512、Iphe-768、Iphe-1024 的参考、优化及附加实现",
+     "items": [
+      "forum:4VZ5ASH4KKC5LNVK6LDPOEJDEAESROUW",
+      "forum:RDVSYXUX35MAPSJVOPY6WMP4XK225FFV",
+      "ngcc:hash-12-2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计组发布了修订后的参考和优化实现，称已移除末块处理中依赖消息位的分支、保持哈希输出不变，并通过现有 KAT、消息污点检查、指令计数比较和编译产物检查进行了验证。"
+    }
+   ]
+  },
+  "JuziHash": {
+   "findings": [
+    {
+     "id": "forum-13178589df",
+     "title": "附录A.1状态坐标对应公式错误",
+     "summary": "规范附录A.1定义T[a,b,c,d]=X_{64a+16b+4c+d}和S_{i,j}=X_{32i+j}，但给出的对应式S_{2a+b,4c+d}=T[a,b,c,d]与这两个定义矛盾，会把不同字节写到同一位置，并产生超出8个字的下标。枚举结果为160个不同的地址对，其中32个源坐标映射越界。报告者给出了与两种序列化一致的正确对应式S_{2a+⌊b/2⌋,16(b mod 2)+4c+d}=T[a,b,c,d]。提交的实现保留了全部256字节，未使用这一错误公式，因此只是文档层面的发现。",
+     "scope": "documentation",
+     "affected": "JuziHash 规范附录A.1",
+     "items": [
+      "forum:4HMJH43IJJK7E3EQRBKCFMWJIKUVBHXE",
+      "forum:I2AZZW4Y3MWZ3TSXARZUKOZAPPJ3NCSH"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计者承认对应式有误，给出与报告一致的更正公式并将修正附录A.1，同时说明实现和哈希输出都不受影响。",
+     "missed": {
+      "kind": "absorbed",
+      "reason": "附录 A.1 里有误的只是那条坐标对应式，两种序列化各自的定义是对的，实现也没有用到这条式子。 CryptVerify 的规格按能通过 KAT 的序列化写成，记录里没有涉及这条式子。"
+     }
+    },
+    {
+     "id": "forum-258dccd7bb",
+     "title": "正文MDS层描述与附录A及代码不一致",
+     "summary": "正文称MDS层沿四维数组的某一维进行混合，但附录A和代码实际上是按相同字节偏移分别混合S_0..S_3和S_4..S_7。报告者用X_0=1、其余字节为0作为输入测试，实现只在位置0、32、64、96输出非零值（依次为2、1、1、3）；在既定序列化下这些位置有两个坐标在变化，不可能构成沿单一维度的一条线。因此正文的扩散描述需要与附录和实现对齐。",
+     "scope": "documentation",
+     "affected": "JuziHash 规范正文扩散层描述",
+     "items": [
+      "forum:4HMJH43IJJK7E3EQRBKCFMWJIKUVBHXE",
+      "forum:I2AZZW4Y3MWZ3TSXARZUKOZAPPJ3NCSH",
+      "ngcc-notes:hash-13-p1",
+      "cryptverify:cv-6b51854c91"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计者承认正文的MDS描述及相关维度调度表述与附录A和实现不一致，表示将按附录A.3–A.4修改正文。",
+     "match_notes": {
+      "cryptverify:cv-6b51854c91": "两者都是：正文说 MDS 层逐轮沿不同维度混合，附录 A 和代码固定按 S0–S3、S4–S7 两组混合。"
+     }
+    },
+    {
+     "id": "hash-13-1",
+     "title": "长消息使JuziHash-1024第二原像安全性低于1024比特",
+     "summary": "JuziHash-1024将每个1024比特消息块注入rate部分，置换后前馈上一个1024比特capacity，摘要即capacity；长目标消息提供大量中间状态，可利用capacity投影上的碰撞构造可扩展消息，再链接到2^k个目标capacity之一，代价约为2^(1024−k)。对于最长2^54块的目标消息，第二原像攻击工作量约为2^970，不满足NGCC征集要求的h比特第二原像安全性（评估准则§1(2)）及至少2^64 − 1比特消息长度要求。规范§5.5自身承认这种长消息效应（最坏情况约2^970），但表2仍列出2^1024，且只适用于普通消息或固定长度输入。该结论基于复杂度估计，尚未实际算出第二原像。",
+     "scope": "design",
+     "affected": "JuziHash-1024 规范及实现",
+     "items": [
+      "ngcc:hash-13-1",
+      "paper:hash-13"
+     ]
+    }
+   ]
+  },
+  "Laurus": {
+   "findings": [
+    {
+     "id": "hash-14-1",
+     "title": "c=1024与c=512下函数域分离失效（fid被截断）",
+     "summary": "Laurus只把函数标识fid放在初始状态里。在c=1024时，513至1024比特的消息经过一次512比特吸收后，fid差异被移到最终化时丢弃的状态字中，所以Laurus[1024,0]与Laurus[1024,1]的整个输出相同。例如768比特全零消息在两者下得到相同的1024比特输出，该结果已用参考实现、优化实现和独立模型分别复现。ngcc.dev于2026-10-17补充：c=512时，1537至2560比特的消息经两次吸收后fid差异落入g1不读取的S[7]，所以对这类消息Laurus-512(M) = MSB_512(Laurus-XOF(M))，2048比特全零消息给出了具体实例；更短或更长的消息仍保持分离。这是函数域分离失效，不是不同消息之间的碰撞。",
+     "scope": "design",
+     "affected": "通用Laurus[c,fid]接口（c=1024）；Laurus-512与Laurus-XOF（c=512，1537-2560比特消息）；参考实现",
+     "items": [
+      "forum:YGSFWSHQSIOIFIJTX6IBSDQCV25WS7I2",
+      "forum:CC2SBG5TUNBN5ZD2WWEKITUQEVNJD56L",
+      "ngcc:hash-14-1",
+      "paper:hash-14"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Laurus团队确认c=1024下通用接口的函数域分离失效属实，但认为Laurus-XOF使用c=512因而不受影响（ngcc.dev随后指出c=512在1537-2560比特消息上同样失效），并提议在后续勘误中将S₀改为把[2⁶³·fid + c]₅₁₂重复三次。"
+    },
+    {
+     "id": "hash-14-2",
+     "title": "封装函数忽略输出长度参数导致缓冲区越界写",
+     "summary": "提交的Laurus-XOF CryptHash封装接受digest_len_bits参数，却把固定的DIGEST_BIT_LENGTH = 2048传给laurus_xof，所以请求512比特并只分配64字节的调用者会被写入256字节。Laurus-512、-768和-1024的固定输出封装从不读取digest_len_bits，对8比特和256比特请求也返回0，并写出完整的64、96或128字节。后果是越过调用者缓冲区写入；来源没有给出秘密泄露或密码学攻破。这是封装代码错误，不是对哈希构造的攻击。",
+     "scope": "implementation",
+     "affected": "Laurus-XOF及Laurus-512/-768/-1024参考CryptHash封装（CryptHash_AlgorithmInstance.c）",
+     "items": [
+      "ngcc:hash-14-2",
+      "ngcc-notes:hash-14-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者请求其他长度时的行为。"
+     }
+    },
+    {
+     "id": "hash-14-p1",
+     "title": "挤出块长度的符号冲突：通用描述是 t+b−c，具体步骤写死 1088",
+     "summary": "§2.2 的通用模式描述说挤出块 h_i 的长度是 t+b−c，对 c = 512/768/1024 应为 1088/832/576 位；具体算法步骤 (5)–(6) 和 g1 对所有实例都写字面常量 1088，因为同一句“固定 t = 64, b = 1536, r = 512, c = 512”把符号 r、c 又用于末块的固定参数。`G1()` 和挤出循环写死 1088，遵循的是具体步骤。这是规范的记号冲突，实现没有偏离；但 Laurus-768/1024 每次置换因此暴露 1088 位挤出材料，而通用模式图示只暴露 832/576 位，规范需要澄清。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-14-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格按具体算法步骤（写死 1088）写成并通过了 KAT 门，与实现一致，所以对照不出差异；通用模式描述里的 t+b−c 与它的记号冲突没有被记成发现。"
+     }
+    }
+   ]
+  },
+  "Litchi": {
+   "findings": [
+    {
+     "id": "hash-15-1",
+     "title": "Litchi 封装忽略输出长度导致缓冲区越界写",
+     "summary": "Litchi-XOF 的 CryptHash 封装接受 digest_len_bits 参数，但实际向 litchi_xof 传入固定的 DIGEST_BIT_LENGTH = 1024（Litchi-XOF/CryptHash_AlgorithmInstance.c:14–18 及其头文件）。因此请求 512 比特并只分配 64 字节的调用者会被写入 128 字节，输出长度参数既没有检查也没有生效。固定输出的 Litchi-512、-768、-1024 封装同样从不读取 digest_len_bits，对 8 比特和 256 比特的请求也返回 0，并写满各自的 64、96 或 128 字节（这部分于 2026-11-17 在普查所有哈希封装后补充）。来源说明这是封装代码的错误，XOF 核心本身支持可变输出长度，未发现秘密泄露，也不构成对哈希构造的攻击。",
+     "scope": "implementation",
+     "affected": "Litchi-XOF, Litchi-512, Litchi-768, Litchi-1024 reference CryptHash wrappers",
+     "items": [
+      "ngcc:hash-15-1",
+      "ngcc-notes:hash-15-p1"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者请求其他长度时的行为。"
+     }
+    },
+    {
+     "id": "hash-15-m1",
+     "title": "非构造性的碰撞存在性证明与条件性的容量合并路线",
+     "summary": "Litchi 有非构造性碰撞存在证明和条件容量合并路线。\n\n适用范围与条件：鸽巢原理本身不提供高效碰撞，未形成有效安全级别破坏。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-15"
+     ]
+    }
+   ]
+  },
+  "LLH": {
+   "findings": [
+    {
+     "id": "hash-16-1",
+     "title": "RTL 填充丢弃较短的末块",
+     "summary": "ngcc.dev 报告称，提交的三种 Verilog RTL 实现均存在末块填充错误，涉及全部四种字长。末块所需的总线字数少于完整块时，`msg_padder` 会丢弃末块数据，使等长且完整块相同的消息无需搜索即可发生碰撞。报告在 256 位实例的三种 RTL 实现上均通过仿真观察到了单字节消息碰撞。",
+     "scope": "implementation",
+     "affected": "Basic、HighPerformance、LowSize RTL（全部四种字长）",
+     "items": [
+      "ngcc:hash-16-1",
+      "ngcc-notes:hash-16-p1"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "CryptVerify 只验证参考 C 实现，提交包里的 RTL 不在验证对象内。"
+     }
+    },
+    {
+     "id": "forum-116f6cd3fb",
+     "title": "LLH-1024 AVX-512 常量表未对齐",
+     "summary": "优化版 LLH-1024 的 AVX-512 路径中，`rotl128x4_consts_t` 为 72 字节、只有 8 字节对齐，`ALIGN64` 只对齐 `SHIFTROWS_AVX512` 的第一个元素，其余元素不满足 `_mm512_load_si512` 的 64 字节对齐要求。论坛发帖者最先指出这一点；提交的 Makefile 设置了 `LLH_FORCE_AVX2`，默认构建不走该路径。ngcc.dev 随后确认：不带该标志（源码默认）构建时，Clang 21 的构建含有从未对齐地址做对齐加载的指令，报告者在 Zen 4 处理器上观察到 SIGSEGV；AVX2 主机上两种构建都走 AVX2 路径并与参考实现一致。修正方法是给结构体加 `ALIGN64` 或改用非对齐加载。",
+     "scope": "implementation",
+     "affected": "Optimized_Implementation/LLH-1024（启用 AVX-512 时）",
+     "items": [
+      "forum:MGOOBQXDGA2MMR4TJRHMVCATILK3SUXD",
+      "ngcc-notes:hash-16-p2",
+      "ngcc:hash-16-2"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是优化实现里默认关闭的 AVX-512 路径， CryptVerify 只验证参考实现。"
+     },
+     "match_notes": {
+      "ngcc:hash-16-2": "同为 LLH-1024 优化实现 AVX-512 路径中 SHIFTROWS_AVX512 常量表未按 64 字节对齐、对齐加载会出错。"
+     }
+    },
+    {
+     "id": "cv-0fea61a095",
+     "title": "初始化长度字段：末尾 64 位与状态字的对应关系未定义",
+     "summary": "- PDF 将初始状态写作 `0^(b−64) ∥ L`，规定原始消息位长占末尾 64 位，其余位清零，但未规定这个拼接怎样映射到状态字及字内数值位。\n- PDF 的小端规则明确用于注入状态的消息；若沿用该规则，把长度写入状态序列的最后八个字节，LLH-768 和 LLH-1024 的长度会落在 `W_23` 的高 64 位。\n- 参考实现将 LLH-768 和 LLH-1024 的长度放在 `W_23` 的低 64 位，清零该字的其余位。LLH-256 将长度拆成两个字，低半部在前；LLH-512 使用整个 `W_23`。\n- 对 LLH-768 和 LLH-1024，两种位置在空消息向量上均通过，结果在已测试的 1 位和 2 位消息向量上不同。",
+     "scope": "documentation",
+     "affected": "LLH-256、LLH-512、LLH-768、LLH-1024",
+     "items": [
+      "cryptverify:cv-0fea61a095"
+     ]
+    },
+    {
+     "id": "cv-196dfba909",
+     "title": "六位 S-box 列向量的数值位编号未定义",
+     "summary": "- PDF 先按行把 24 位向量排成 6×4 矩阵，再把每列作为六位字应用带右旋及常量 `0x1B` 的 `S_6`，但未给出列元素在六位字中的数值位编号。\n- 四个参考实现的位切片表达式都对应列顶为最低位，输入和输出使用相同方向。",
+     "scope": "documentation",
+     "affected": "LLH-256、LLH-512、LLH-768、LLH-1024",
+     "items": [
+      "cryptverify:cv-196dfba909"
+     ]
+    },
+    {
+     "id": "cv-c37b9f0a73",
+     "title": "摘要字的输出字节序未定义",
+     "summary": "- PDF 指定最后一次置换输出的前 `r` 位为摘要，对应前八个状态字，但未说明输出字节序。\n- 参考实现按 `W_0` 至 `W_7` 的顺序写出摘要，每个字内部使用小端编码。",
+     "scope": "documentation",
+     "affected": "LLH-256、LLH-512、LLH-768、LLH-1024",
+     "items": [
+      "cryptverify:cv-c37b9f0a73"
+     ]
+    },
+    {
+     "id": "hash-16-m1",
+     "title": "IV 的端序未统一，导致互操作差异",
+     "summary": "LLH 的 IV 端序未统一，出现互操作差异。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-16"
+     ]
+    }
+   ]
+  },
+  "MasterCube": {
+   "findings": [
+    {
+     "id": "hash-17-1",
+     "title": "填充边界产生平凡碰撞",
+     "summary": "所有三组参数的提交实现都有同一处 pad10*1 缺陷，在末块仅剩一位时将首尾两个填充位合并到同一位置。ngcc.dev 在三个参考构建中均实测得到碰撞，并通过源码检查确认所有优化和附加实现使用相同的填充例程。这类碰撞可轻易构造，直接违反 MasterCube-512、MasterCube-768 和 MasterCube-1024 分别声称的 256、384 和 512 位碰撞强度。",
+     "scope": "implementation",
+     "affected": "全部三组参数的参考、优化及附加实现",
+     "items": [
+      "forum:IG2TAQNA7YHL4JLOOWBTJGKBVVVESWZK",
+      "ngcc:hash-17-1",
+      "ngcc-notes:hash-17-p1",
+      "cryptverify:cv-5779bb172a"
+     ],
+     "response": "fix_proposed",
+     "response_note": "团队确认填充错误，称已修订实现，使末块仅余一位时追加一个块，并在勘误中说明该情形。",
+     "match_notes": {
+      "cryptverify:cv-5779bb172a": "两者都是：消息长度模 r 余 r−1 时，`pad10star1` 把两个填充位写到同一位置，不生成 Definition 1 要求的第二个块。"
+     }
+    },
+    {
+     "id": "hash-17-2",
+     "title": "逆轮无法还原正向轮",
+     "summary": "规范中的 Algorithm 2 与提交代码中的逆轮都无法还原正向轮，论坛报告给出了规范计算和原生代码的反例。各参数组的参考及优化实现均在 Cube-f 中执行有缺陷的逆向分支，修正后的诊断版本还原了全部 132 个测试状态，并改变了每种输出长度的全部 32 个抽样摘要。该结果证实逆向构造与规范不符，报告未证实正向置换失去单射性，也未展示碰撞或原像攻击。",
+     "scope": "design",
+     "affected": "全部三组参数的规范、参考实现及优化实现",
+     "items": [
+      "forum:2XVZUBVVMVXYKMSOBJOKY2IFHFMQUNEK",
+      "forum:IG2TAQNA7YHL4JLOOWBTJGKBVVVESWZK",
+      "ngcc:hash-17-2",
+      "ngcc-notes:hash-17-p2",
+      "paper:hash-17",
+      "cryptverify:cv-5e1a9a4e79"
+     ],
+     "response": "fix_proposed",
+     "response_note": "团队确认旧版 Algorithm 2 遗漏了切片交换，称已补上该操作并说明如何复用 MixColumns 计算其逆。",
+     "match_notes": {
+      "cryptverify:cv-5e1a9a4e79": "ngcc-harness 的 pseudocode.md 在这项发现下记录了同一处差异：Algorithm 4 逆分支写 RC[0..8] 递增，参考实现用 RC[17..9] 递减。"
+     }
+    },
+    {
+     "id": "cv-6078b328f9",
+     "title": "轮常量的八个基字：PDF 列出的次序与参考实现按列写入的次序相反",
+     "summary": "- PDF 把第 `i` 轮常量写作向量 `RC[i] = [0x243F ⊕ i, 0x6A88 ⊕ i, …, 0x7344 ⊕ i]`，并说明异或到 `A⁰xy` 的第一行。\n- 参考实现的 `AddConstant` 把字节表按 `uint16_t` 读出后依次异或到 `row[0][0..7]`；在小端机器上读出的八个字依次是 `0x7344`、`0x0370`、`0x8A2E`、`0x1319`、`0x08D3`、`0x85A3`、`0x6A88`、`0x243F`，与 PDF 向量的书写次序相反。\n- 每一轮都使用轮常量，空消息即可区分。",
+     "scope": "documentation",
+     "affected": "MasterCube-512、MasterCube-768、MasterCube-1024",
+     "items": [
+      "cryptverify:cv-6078b328f9"
+     ]
+    },
+    {
+     "id": "cv-15dc16bba2",
+     "title": "逆轮函数的 MixColumns：Algorithm 2 在交换两个切片期间执行，参考实现对原切片执行",
+     "summary": "- Algorithm 2 在第 4 行交换两个切片，第 5 行 ShiftRows、第 6 行 MixColumns，第 7 行再交换回来，MixColumns 因此作用在交换后的切片上。\n- 参考实现的 `_core_inverse` 以交换实参的方式调用 `ShiftRows(right, left)`，随后对未交换的状态调用 `MixColumns(state)`。\n- 两种顺序下各列使用的矩阵分配不同，空消息即可区分。",
+     "scope": "documentation",
+     "affected": "MasterCube-512、MasterCube-768、MasterCube-1024",
+     "items": [
+      "cryptverify:cv-15dc16bba2"
+     ]
+    },
+    {
+     "id": "cv-4d67c3f8da",
+     "title": "逆轮函数的 MAndRX：Algorithm 2 的调用、§2.2 的文字与参考实现给出三种不同的半字次序",
+     "summary": "- Algorithm 2 第 10 行交换两个切片，第 11 行写 `A ← MAndRX(A)`，没有说明轮的次序是否反转、末尾是否再交换。\n- §2.2 的文字说 MAndRX 的逆“可以通过交换两个半字并按相反的次序送入各轮得到”。\n- 参考实现以 `(right, left)` 起始、按相反的旋转三元组次序执行六次 `MAndRXs`，然后整体交换两个切片；偷窥 agent 的说明指出，实现在 SwapRows 之前的赋值为 `(A[x,y,0], A[x,y,1]) = (L′, R′)`，没有代数逆所含的末尾半字交换。",
+     "scope": "documentation",
+     "affected": "MasterCube-512、MasterCube-768、MasterCube-1024",
+     "items": [
+      "cryptverify:cv-4d67c3f8da"
+     ]
+    },
+    {
+     "id": "cv-12143dc023",
+     "title": "速率块与摘要的序列化：单元遍历次序、单元字节序和字节内位序未定义",
+     "summary": "- PDF 给出状态的三维坐标和 16 位单元，但没有说明填充后的速率块的各位对应哪个单元的哪一位，也没有说明挤出时状态位如何排成摘要字节。\n- 参考实现按切片 `z = 0, 1`、每个切片内自上而下的行、行内自左向右的列遍历单元；每个 16 位单元低字节在前；消息与摘要的位在字节内高位在前。吸收时通过 `uint16_t` 指针读取消息字节。",
+     "scope": "documentation",
+     "affected": "MasterCube-512、MasterCube-768、MasterCube-1024",
+     "items": [
+      "cryptverify:cv-12143dc023"
+     ]
+    },
+    {
+     "id": "hash-17-p3",
+     "title": "参考实现在启用 SSE4.2/AVX2 的编译选项下无法构建",
+     "summary": "整个参考文件包在 `#if` 条件里，只在未定义 __AVX512F__、__AVX2__、__SSE4_2__ 时生效。用 -msse4.2、-mavx2 或 -march=native 编译时，`MasterCube*_plain` 退化为 `return 1`，而 `mastercube.h` 把公开函数名重定向到 Reference_Implementation 目录里并不存在的 `_sse` / `_avx2` / `_avx512_256` 函数，构建失败。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-17-p3"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是在特定编译选项下的构建问题。 CryptVerify 用不带 SIMD 选项的普通参数编译参考实现，这时构建是正常的。"
+     }
+    },
+    {
+     "id": "hash-17-p4",
+     "title": "依赖小端字节序，并以未对齐的 uint16_t 指针读取",
+     "summary": "消息块通过 `((uint16_t *)(message + …))[k]` 吸收，轮常量也经 `(uint16_t *)` 读取：既未对齐，又依赖小端。实现因此只在小端机器上产生规定的摘要，未对齐的 16 位读取在 C 中是未定义行为。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-17-p4"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "证明在 x86-64 小端目标的位码上进行，字节序依赖在这个目标上不表现为差异， CryptVerify 也不在大端目标上验证；这处未对齐读取没有被证明报告出来。"
+     }
+    }
+   ]
+  },
+  "Megascon": {
+   "findings": [
+    {
+     "id": "hash-18-1",
+     "title": "短消息下MEGASCON-384摘要是MEGASCON-512摘要的前缀",
+     "summary": "对于短于1024比特的消息，MEGASCON-384与MEGASCON-512使用相同的全零初始状态、相同的填充和相同的15轮置换，摘要长度或变体标识从未被吸收，只是返回给调用者的长度不同，因此两者缺乏跨变体域分离，不能视为相互独立的哈希函数。ngcc.dev给出了具体计算实例：消息`abc`的MEGASCON-512输出正是MEGASCON-384的48字节输出后接16字节。XOF配置同样受影响：在审计的短消息上，384与512配置的256比特XOF输出相等，较短输出是较长XOF流的前缀。ngcc.dev未找到规范中关于跨配置独立性的明确声明，因此将其定为已确认的组合缺陷，而非违反抗碰撞性声明。",
+     "scope": "design",
+     "affected": "MEGASCON-384/512摘要及XOF配置（规范构造与参考实现，Round 1冻结版本）",
+     "items": [
+      "forum:2VJXXVHAC7K44UFJ7YLSTJRSIWRJTVAQ",
+      "ngcc:hash-18-1",
+      "ngcc-notes:hash-18-p1",
+      "ngcc-notes:hash-18-p2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队称前馈海绵结构中不同摘要长度已使用不同的域终止符，可以阻止该跨实例问题，但仍在所有变体的初始化阶段加入4比特域编码d（I ← 0^{2044}||d），并更新了规范、实现和全部KAT。"
+    },
+    {
+     "id": "hash-18-2",
+     "title": "AVX-512 Listing 3定义非单射S盒并导致实际碰撞",
+     "summary": "设计文档Listing 3中的三元逻辑立即数`0xb4`和`0x1e`使用了错误的操作数真值表顺序，由此得到的S盒仅有175个不同输出，例如S_bad(0x23)=S_bad(0x24)=0x1b。利用消息对速率部分的控制可以注入局部碰撞，使第二个消息块的第一个代换层之后完整状态相等，从而在保留全部轮数的情况下对Megascon-384/512/768/1024构造出固定IV的实际碰撞，只需有界扫描，无需生日搜索。报告给出了一个经计算验证的Megascon-512具体碰撞对（M[192]=04与N[128]=N[160]=04），由独立的Python和标量C实现复现，并在两种轮数解释下均验证成立。该发现仅针对Listing 3所印的计算：已归档的优化代码使用正确的`0xa6`/`0x56`，参考代码实现的是双射的数学S盒，因此并不构成对已归档实现的攻击。",
+     "scope": "design",
+     "affected": "设计文档Listing 3所述AVX-512计算；Megascon-384/512/768/1024四个定长配置",
+     "items": [
+      "forum:J2WP5X7I7BHCONJCHMDD6ECLNV7D3XQ5",
+      "forum:SGHCOMJT6XN7GKBHDXNX5WYO2QAQ3J25",
+      "forum:2VJXXVHAC7K44UFJ7YLSTJRSIWRJTVAQ",
+      "ngcc:hash-18-2",
+      "paper:hash-18",
+      "cryptverify:cv-4ebf10a66b"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认这是转录错误，已将Listing 3中第2行的0xb4改为0xa6、第6行的0x1e改为0x56，并称提交的实现不受影响。",
+     "match_notes": {
+      "cryptverify:cv-4ebf10a66b": "两者都是：Listing 3 的三元逻辑立即数算出的函数与 §2.4.1 的 S 盒方程不同。"
+     }
+    },
+    {
+     "id": "hash-18-3",
+     "title": "参考实现每次调用泄漏padded_input且未检查malloc",
+     "summary": "全部6个参考实现实例的海绵函数用`malloc`分配填充后的消息缓冲区`padded_input`，返回0前没有`free`，因此每次调用都会泄漏一个与填充消息等长的内存块；在长期运行、反复哈希的进程中，内存会无界增长。另外`malloc`的返回值未检查`NULL`就被`memset`使用，分配失败时会解引用空指针，导致进程终止。在包装`malloc`/`free`的沙箱中，6个参考实例各调用100次后都留下了100个存活块，并在全新进程中得到复现。优化实现以流式方式处理消息，不受影响；报告指出该发现不涉及信息泄露或数据损坏。",
+     "scope": "implementation",
+     "affected": "参考实现MEGASCON-384/512/768/1024、384-XOF、512-XOF",
+     "items": [
+      "forum:U4J2DZ433DEVFAAQTETX4FV7UDRBCKIW",
+      "ngcc:hash-18-3",
+      "ngcc-notes:hash-18-p5"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "泄漏不改变摘要， CryptVerify 不检查分配的内存是否释放；SAW 的内存模型里分配也不会失败，证明不会走到 malloc 返回 NULL 的分支。"
+     }
+    },
+    {
+     "id": "forum-6a45e96619",
+     "title": "digest_len_bits对负数及非字节倍数长度的边界检查缺失",
+     "summary": "在MEGASCON-384-XOF和MEGASCON-512-XOF参考实现中，`hash_sponge`不拒绝负的`output_len_bits`（测试了-256、-8、-1），会跳过输出循环并返回0。在4个定长参考实例中，`CryptHash`把`digest_len_bits / 8`传给内部函数，只检查该商值，不检查`output_len_bits == DIGEST_BIT_LENGTH`，因此DIGEST_BIT_LENGTH+1到+7的输入能通过检查（例如1024档的1025..1031），返回0并让调用者缓冲区的最后一个字节保持未写入；错误分支还会向stdout打印。优化实现中MEGASCON-384/512/768已加入该检查，但MEGASCON-1024仍缺失。报告依据源码检查和全新进程复现，并说明该发现只在负的或非官方的长度输入下出现。",
+     "scope": "implementation",
+     "affected": "参考实现MEGASCON-384/512-XOF及四个定长实例；优化实现MEGASCON-1024",
+     "items": [
+      "forum:U4J2DZ433DEVFAAQTETX4FV7UDRBCKIW"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，XOF 实例也取固定的输出长度，没有验证负值或非整字节长度。"
+     }
+    },
+    {
+     "id": "hash-18-p3",
+     "title": "§2.1 的轮数（20/24）与 Table 1（15/16）不一致",
+     "summary": "§2.1 把置换轮数定义为 a = 20、b = 24，Table 1 写的是 15 和 16，§5.2.2 按 15−7=8、16−13=3 计算安全余量，Table 3 也恰好列出 16 个轮常量。代码用 15/16，即 Table 1。§2.1 是过时的文字，照它读轮数会比实际构建和分析的多出 25%/50%。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-18-p3",
+      "cryptverify:cv-4cc968ff4c"
+     ],
+     "match_notes": {
+      "cryptverify:cv-4cc968ff4c": "两者都是：置换轮数在 §2.1（20/24）与 Table 1（15/16）之间不一致，代码用 15/16。"
+     }
+    },
+    {
+     "id": "hash-18-p4",
+     "title": "F-sponge 域常量的位置：§5.5 写在容量末位，Algorithm 2 写在容量首位",
+     "summary": "§5.5 第 2 项说 F-sponge 的域常量是 0^(c−1)‖1，即容量的最后一位；Algorithm 2 第 7 行把它放在容量的第一位（M_i‖1‖0^(2048−r−1)）。代码遵循 Algorithm 2。另一种位置给出不同的函数（没有 KAT 能用它复现），不过长度扩展的论证只需要这个位在容量里，所以不受影响。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-18-p4"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "矛盾的一方在安全分析章节（§5.5），算法定义（Algorithm 2）与代码一致。 CryptVerify 的规格依据算法定义写成，不把分析章节的叙述与算法逐句对照。"
+     }
+    },
+    {
+     "id": "hash-18-p6",
+     "title": "外部位下标到状态字的字节序未规定",
+     "summary": "状态通过 memcpy 填入 uint64_t 数组，§2.4 的外部位下标映射因此按小端字装载实现；规范没有为这个映射规定字节序，也没有附测试向量，这个约定无法对照规范核对。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-18-p6",
+      "cryptverify:cv-35973519b5"
+     ],
+     "match_notes": {
+      "cryptverify:cv-35973519b5": "两者都是：规范没有规定状态字的字节序，参考实现用 memcpy 按主机（小端）字节序装载。"
+     }
+    }
+   ]
+  },
+  "MoFang": {
+   "findings": [
+    {
+     "id": "hash-19-1",
+     "title": "轮密钥抵消导致确定性全轮碰撞",
+     "summary": "首轮冻结版的消息扩展允许两个消息半块的差分在全部 16 轮的组合轮密钥中抵消，且与输入链值无关。论坛报告和 ngcc.dev 记录了六个实例上无需搜索的实算碰撞，以及对至少 960 位消息构造等长第二原像和对 q 个完整消息块构造 2^(4q) 重多碰撞的方法。Zhang 和 Liu 在 ePrint 2026/2886 中报告，修订后的参考 C 实现 bfdc6a89 仍存在依赖消息取值的轮密钥抵消，并用该代码核验了六个修订实例的显式碰撞。该后续结果针对参考代码，修订规范的 Algorithm 3 对 S-box 输出行另有写法。",
+     "scope": "design",
+     "affected": "首轮冻结版全部六个实例；修订参考实现 bfdc6a89 的全部六个实例",
+     "items": [
+      "forum:GC7OTDPUPSTQOWPBQJXQTSLCE43GNSZM",
+      "forum:KPZFNYWYECQBHDLZIMFX7M4SAK2EYFRP",
+      "forum:IK33PEQPGZ4WVC4EZPOPK62ITTYN37ZD",
+      "forum:F6JCVK6BWWO7ILVQWVBBBC6UHIQM5TQO",
+      "forum:MKUGDOEMKQFY4M7UWJT5EF5AMOCUKITQ",
+      "ngcc:hash-19-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认全轮碰撞，并发布将第二个消息半块的 S-box 移到第二行的修订，同时更新实现并重新生成 KAT。"
+    },
+    {
+     "id": "forum-7ae5a860c2",
+     "title": "Algorithm 4 第三分支赋值有误",
+     "summary": "ISCAS 指出，Algorithm 4 第 23 行在处理第三分支时错误复用第二分支的中间值，按通常的赋值语义，返回的轮密钥因此失去对第三个输入的依赖。随附实现保留了该依赖，论坛所报碰撞也与这处规范错误无关。",
+     "scope": "documentation",
+     "affected": "使用 Algorithm 4 的 MoFang-768、MoFang-1024 和 MoFang-768-XOF 规范",
+     "items": [
+      "forum:GC7OTDPUPSTQOWPBQJXQTSLCE43GNSZM",
+      "forum:KPZFNYWYECQBHDLZIMFX7M4SAK2EYFRP",
+      "forum:MKUGDOEMKQFY4M7UWJT5EF5AMOCUKITQ",
+      "cryptverify:cv-e5bcab1b34"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队发布勘误，将 Algorithm 4 第 23 行的赋值改为 C[x, y] ← B[y, 2x + y]，并说明随附实现不受影响。",
+     "match_notes": {
+      "cryptverify:cv-e5bcab1b34": "两者都是：Algorithm 4 第三分支的赋值复用了第二分支的中间值，代码则使用第三块自己的数据。"
+     }
+    },
+    {
+     "id": "hash-19-2",
+     "title": "短消息摘要存在跨实例字节置换关系",
+     "summary": "MoFang-768 和 MoFang-1024 的域值恰好相差 Hirose 压缩函数用于区分两个分支的那一位。ngcc.dev 根据规范和实现推导出，对于至多 1151 位的消息，交换两路压缩输出的顺序并各取前 48 字节，即可由 MoFang-1024 摘要直接得到 MoFang-768 摘要。该关系破坏短消息上的跨实例独立性，报告未据此得到任何单个实例的碰撞、原像或第二原像。",
+     "scope": "design",
+     "affected": "MoFang-768 和 MoFang-1024 的规范、参考实现和优化实现",
+     "items": [
+      "ngcc:hash-19-2"
+     ]
+    },
+    {
+     "id": "hash-19-3",
+     "title": "固定输出接口忽略请求的摘要长度",
+     "summary": "四个固定输出实例的 `CryptHash` 忽略 `digest_len_bits`，总是写入完整摘要并返回成功。论坛报告用 AddressSanitizer 复现了调用方按较短请求分配缓冲区时发生的堆越界写，也观察到请求过长时缓冲区尾部未写入。ngcc.dev 记录了参考和优化实现共八个构建的验证结果，未报告秘密泄露或密码学攻破。",
+     "scope": "implementation",
+     "affected": "MoFang-256、-512、-768 和 -1024 的参考实现和优化实现",
+     "items": [
+      "forum:5TTUBC7JEUGTBRABYD53LMM7SHGF664T",
+      "ngcc:hash-19-3"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者传入其他长度时的行为。"
+     }
+    },
+    {
+     "id": "forum-15bff3732d",
+     "title": "XOF 接口接受负摘要长度",
+     "summary": "两个 XOF 实例的 `CryptHash` 缺少对负 `digest_len_bits` 的校验，所测负值使输出循环跳过，函数仍返回成功且未写入摘要。论坛报告在参考和优化构建中用独立新进程复现了这一行为。",
+     "scope": "implementation",
+     "affected": "MoFang-256-XOF 和 MoFang-768-XOF 的参考实现和优化实现",
+     "items": [
+      "forum:5TTUBC7JEUGTBRABYD53LMM7SHGF664T"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "XOF 实例的证明取固定的输出长度（256、768 位），没有验证负的 digest_len_bits。"
+     }
+    },
+    {
+     "id": "hash-19-4",
+     "title": "密钥扩展的块转置位置与规范互换",
+     "summary": "按 Figure 5 的坐标约定，参考实现将 Algorithm 3 和 Algorithm 4 所规定的两种块转置用在了相反的位置。随附的 MoFang-256 和 MoFang-768 实现各通过全部 4,097 个 KAT_2_12 向量，仅将转置表达式改为按该约定解读的规范公式后，两者均无法复现任何向量。报告未发现安全后果。",
+     "scope": "documentation",
+     "affected": "全部六个实例的规范和参考实现；实测 MoFang-256 和 MoFang-768",
+     "items": [
+      "ngcc:hash-19-4",
+      "ngcc-notes:hash-19-p6",
+      "cryptverify:cv-79975d48a8"
+     ],
+     "match_notes": {
+      "cryptverify:cv-79975d48a8": "两者都是：密钥扩展中实现使用的块转置与 Algorithms 3、4 规定的方向相反。"
+     }
+    },
+    {
+     "id": "forum-09a7ac9377",
+     "title": "零位旋转触发 C 未定义行为",
+     "summary": "线性扩散层和密钥扩展把零位移量传给标量 `rotl`，导致代码对 64 位整数移位 64 位，触发 C 未定义行为。论坛报告在正常输入上用 UBSan 复现了该发现，覆盖全部六个参考构建和三个标量优化构建，并指出其影响是 C 实现的可移植性。ngcc.dev 随后报告了实际后果：Clang 21 在 `-O2` 及 ICCS 指南的性能参数下，九个标量源码树都无法复现 KAT_2_12 向量（GCC 15 和 Clang `-O0`/`-O1` 可以）；在优化版 MoFang-256、-512 和 -256-XOF 的 Clang 构建中，摘要的部分字等于最后一个填充块中两个消息字的异或，因而泄露消息位，MoFang-512 的摘要只有 320 位依赖前面的块。把移位量与 63 相与即可恢复测试向量。",
+     "scope": "implementation",
+     "affected": "全部六个参考构建，以及 MoFang-256、-512、-256-XOF 的标量优化构建",
+     "items": [
+      "forum:3FXH4WWONULXPGRT65PKXHXUCGGKO2LW",
+      "ngcc-notes:hash-19-p7",
+      "cryptverify:cv-edc2fd30cf",
+      "ngcc:hash-19-6"
+     ],
+     "match_notes": {
+      "cryptverify:cv-edc2fd30cf": "两者都是：旋转量为 0 时 rotl 对 64 位字右移 64 位，属于 C 未定义行为。",
+      "ngcc:hash-19-6": "同为标量 rotl 在旋转量为 0 时对 64 位整数移位 64 位的 C 未定义行为；ngcc.dev 进一步报告 Clang 构建因此算出错误摘要。"
+     }
+    },
+    {
+     "id": "hash-19-5",
+     "title": "MoFang-768-XOF 扩展输出与规范不符",
+     "summary": "请求超过 768 位时，参考和优化实现将续压缩常量异或到 R，Algorithm 6 则将其作用于 L，且实现与规范对最后一段输出的截取方式也不同。Algorithm 6 只在请求长度为 768 的倍数时返回所请求的位数，例如请求 1000 位会得到 1232 位。参考实现对该请求实测写入 125 字节，将常量改作用于 L 后，1536 位输出自第 96 字节起发生变化。提交的 768 位 KAT 未覆盖续输出，报告未发现安全后果。",
+     "scope": "implementation",
+     "affected": "MoFang-768-XOF 的 Algorithm 6、参考实现和优化实现，涉及超过 768 位的请求",
+     "items": [
+      "ngcc:hash-19-5",
+      "ngcc-notes:hash-19-p4",
+      "cryptverify:cv-c27462954f",
+      "cryptverify:cv-87f1b16ee6"
+     ],
+     "match_notes": {
+      "cryptverify:cv-c27462954f": "两者都是：MoFang-768-XOF 续输出时实现把常量异或到右半 R，Algorithm 6 规定异或到左半 L。",
+      "cryptverify:cv-87f1b16ee6": "两者都涉及 XOF 续输出最后一段的截取：Algorithm 6 的余数公式与按请求长度输出的实现不同。"
+     }
+    },
+    {
+     "id": "cv-a2cfc03e64",
+     "title": "Davies–Meyer 通式与 Algorithm 5 的密钥和前馈操作数不同",
+     "summary": "- 通式写 `BC_{h_{i−1}}(m_i) ⊕ m_i`，链值作密钥，消息作密码输入和前馈。\n- Algorithm 5 用 576 位链值和 1152 位消息块分别传入压缩函数的 `P`、`K`，代码加密链值并将结果异或回链值。",
+     "scope": "documentation",
+     "affected": "MoFang-256、MoFang-256-XOF、MoFang-512",
+     "items": [
+      "cryptverify:cv-a2cfc03e64"
+     ]
+    },
+    {
+     "id": "cv-2952d364fe",
+     "title": "MDPH 通式与 Algorithm 6 的共享密钥拼接顺序相反",
+     "summary": "- MDPH 通式把消息块放在右半链值之前。\n- Hirose 通式及 Algorithm 6 把右半链值放在消息块之前，代码的两次密码调用都按这一顺序装载密钥。",
+     "scope": "documentation",
+     "affected": "MoFang-768、MoFang-768-XOF、MoFang-1024",
+     "items": [
+      "cryptverify:cv-2952d364fe"
+     ]
+    },
+    {
+     "id": "cv-0a9585b7dc",
+     "title": "Algorithms 5、6 用输出长度选择模式，与独立 XOF 域的定义不一致",
+     "summary": "- Algorithms 5、6 的输入说明用 `ℓ = 0` 表示任意长度，初始化分支却又用 `ℓ` 的实际数值选择固定输出域。\n- §2.6 为固定输出和 XOF 分别指定域值，代码在各 XOF 入口固定采用其域值，包含请求 256 位或 768 位时。",
+     "scope": "documentation",
+     "affected": "MoFang-256-XOF、MoFang-768-XOF",
+     "items": [
+      "cryptverify:cv-0a9585b7dc"
+     ]
+    },
+    {
+     "id": "cv-6ac37850ed",
+     "title": "Algorithm 1 缺少宽密钥白化和逐轮扩展的块级状态规则",
+     "summary": "- Algorithm 1 先将整个主密钥赋给 `K` 再与 576 位状态异或，但未写出白化时如何将两块或三块合为一块。\n- Algorithms 3、4 返回合并后的单块轮密钥，Algorithm 1 下一轮仍调用 `KeyExp(K)`，没有展示如何保留宽输入。\n- 代码先异或各原始密钥块作白化，再分别原地更新各块；已注入常量的最后一块也保留到下一轮，各块异或用于 AddRoundKey。",
+     "scope": "documentation",
+     "affected": "MoFang-256、MoFang-256-XOF、MoFang-512、MoFang-768、MoFang-768-XOF、MoFang-1024",
+     "items": [
+      "cryptverify:cv-6ac37850ed"
+     ]
+    },
+    {
+     "id": "cv-9956c661f7",
+     "title": "消息、摘要和域码的字内数值编码缺少定义",
+     "summary": "- PDF 描述状态坐标、域码、填充位串和摘要的逻辑前缀，未完整指定这些位串与 C 字和字节之间的对应关系。\n- 代码把部分消息字节的高位视为有效位，按行装载数据，每组八字节按小端解释为 64 位字。\n- 默认域码放在字 `(2,2)` 的数值低四位，DBL 使用左半的该字；摘要按行选择状态字，并按小端写出每个字。",
+     "scope": "documentation",
+     "affected": "MoFang-256、MoFang-256-XOF、MoFang-512、MoFang-768、MoFang-768-XOF、MoFang-1024",
+     "items": [
+      "cryptverify:cv-9956c661f7"
+     ]
+    },
+    {
+     "id": "cv-bc44a70a2b",
+     "title": "轮常量的目标字节缺少数值位定义",
+     "summary": "- 正文将目标称为最后一个扩展块首字的最后一个字节，未将该字节映射到数值字的位编号。\n- 代码把 `ct[round]` 直接异或到最后一块的字 `(0,0)`，常量的数值位 0 至 7 对应字的数值位 0 至 7。",
+     "scope": "documentation",
+     "affected": "MoFang-256、MoFang-256-XOF、MoFang-512、MoFang-768、MoFang-768-XOF、MoFang-1024",
+     "items": [
+      "cryptverify:cv-bc44a70a2b"
+     ]
+    },
+    {
+     "id": "cv-5ba7e1d7ce",
+     "title": "置换和 Hirose 偏移掩码缺少状态字内的定位规则",
+     "summary": "- PDF 写出 `1_n` 和 `2_n` 的作用位置及所作用的状态半边，未完整给出它们映射到 64 位字阵列时的字坐标和数值位。\n- DM 末次吸收用字 `(2,2)` 的数值 1；DBL 的第二次密码调用使用左半输入同一字的数值 1，末次吸收对左半同一字异或数值 2。",
+     "scope": "documentation",
+     "affected": "MoFang-256、MoFang-256-XOF、MoFang-512、MoFang-768、MoFang-768-XOF、MoFang-1024",
+     "items": [
+      "cryptverify:cv-5ba7e1d7ce"
+     ]
+    },
+    {
+     "id": "cv-d580cf8103",
+     "title": "MoFang-768-XOF 未定义奇数位提取的左右分配",
+     "summary": "- Algorithm 6 的首次提取每半取 `ℓ/2` 位，续输出也对两半使用同一个 `t`，没有给出奇数时的分配规则。\n- 参考实现按每块左 384 位、右 384 位的顺序生成字节，达到请求长度即停止，最后一字节只保留所需高位。",
+     "scope": "documentation",
+     "affected": "MoFang-768-XOF",
+     "items": [
+      "cryptverify:cv-d580cf8103"
+     ]
+    },
+    {
+     "id": "hash-19-p1",
+     "title": "§2.4.1 的 S 盒公式有误，甚至不是置换",
+     "summary": "§2.4.1 用原始输入定义 y0 = (x1&x2)^x0、y1 = (x2&x0)^x1、y2 = (x0|x1)^x2。按它计算得到 S(6) = 3、S(7) = 0，与规范自己的查找表 Table 2（S(6) = 1、S(7) = 2）矛盾；该公式还把 0 和 7 都映到 0，不是双射。实现用顺序形式（后一式使用已更新的 y0、y1），在 8 个输入上都与 Table 2 一致，所以代码是对的，§2.4.1 的代数定义需要更正。§6.2.2 还把 x0 称为最高位，而 Table 2 和代码把 x0 当作最低位。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-19-p1",
+      "paper:hash-19",
+      "cryptverify:cv-dc9d8110f9"
+     ],
+     "match_notes": {
+      "cryptverify:cv-dc9d8110f9": "两者都是：§2.4.1 的 S 盒方程（同时赋值）与 Table 2 在输入 6、7 上不同，代码按顺序赋值与 Table 2 一致。"
+     }
+    },
+    {
+     "id": "hash-19-p2",
+     "title": "域值在 MDP 置换下不封闭，MoFang-512 与 MoFang-256-XOF 的域互相重合",
+     "summary": "§2.6 要求域编码不同于 MDP 构造的最后一次置换。DM 实例的 π = ⊕0001，域值集合为 {0101, 0110, 0111}：0110（MoFang-512）⊕ 1 = 0111（MoFang-256-XOF 的初始域），反之亦然。MoFang-512 末块的域因此与 MoFang-256-XOF 的初始域逐位相同：对任意单块消息，MoFang-512 的摘要交出了 MoFang-256-XOF 内部链值 576 位中的 512 位，反过来 XOF 的输出暴露 MoFang-512 的首个链值。这正是规范自己警告的情形，在两个实例用于相关输入时破坏 MDP 的长度扩展保护。DBL 的三个域值不受影响。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-19-p2"
+     ]
+    },
+    {
+     "id": "hash-19-p3",
+     "title": "MoFang-256-XOF 的续输出用的是最后一个消息块而不是零块",
+     "summary": "规范 Algorithm 5 第 16 行的续输出是 CF(I ⊕ 1^n, 0)，消息参数为零块，§2.8/§3 的 MDMP 安全证明也明确依赖“以零输入迭代”。MoFang-256-XOF 的实现复用了吸收循环留下的 K，即最后一个消息块。两个 XOF 库都只构建为一个输出块，这条分支在随附的库里不可达、KAT 也没有覆盖，请求超过 256 位时才生效。MoFang-768-XOF 在挤出前清零，这一点上是对的。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-19-p3",
+      "cryptverify:cv-42b655d883"
+     ],
+     "match_notes": {
+      "cryptverify:cv-42b655d883": "两者都是：MoFang-256-XOF 的续输出复用最后一个消息块，Algorithm 5 规定为零。"
+     }
+    },
+    {
+     "id": "hash-19-p5",
+     "title": "§2.5 的填充块长写成 576 位，Algorithm 5、6 是 1152 位",
+     "summary": "§2.5 说消息填充到 576 位的倍数，Algorithm 5 第 8 行和 Algorithm 6 第 12 行都说消息块是 1152 位（消息块就是密码的密钥，k = 2n，所以 1152 才对）。实现用 1152，§2.5 应改为 1152。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-19-p5"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格按 Algorithm 5、6 的 1152 位块写成并通过了 KAT 门，与实现一致；§2.5 正文里的 576 没有被用到，这处矛盾也没有记成发现（MoFang 的另外 7 处文档内部不一致 CryptVerify 是记了的）。"
+     }
+    },
+    {
+     "id": "hash-19-p8",
+     "title": "式 (1) 的 ShiftRow 写作 RotR，代码用 rotl",
+     "summary": "规范式 (1) 把 ShiftRow 写成 RotR(·, ρ)，代码用 `rotl`。式 (1) 的下标形式 D[x,y,z] = C[x,y,z−ρ] 在第 0 位为最左位的编号下是数据左移，所以按规范自己的位编号两种读法相同；规范没有测试向量，无法独立确定，属于规范歧义。另外 Algorithm 1 第 9 行把旋转量写成只依赖轮数和 y 的 ρ^i_y，Table 3 对同一个 y 的不同 x 给出不同的值，是记号错误。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-19-p8",
+      "cryptverify:cv-207ce5bba9"
+     ],
+     "match_notes": {
+      "cryptverify:cv-207ce5bba9": "两者都是：ShiftRow 在式 (1) 中写作 RotR，实现用循环左移。"
+     }
+    }
+   ]
+  },
+  "Mozi": {
+   "findings": [
+    {
+     "id": "hash-20-1",
+     "title": "短消息的跨变体输出缺少域分离",
+     "summary": "原始 MOZI-384 和 MOZI-512 对短于 1024 位的相同消息使用相同的初始状态、填充和 20 轮置换，384 位摘要因此是 512 位摘要的前缀。ngcc.dev 用 `abc` 验证了这一关系，Iphe 论坛的后续报告也独立指出了单块消息的跨变体关系。ngcc.dev 还报告，所测短消息的两个 XOF 变体输出相同的 256 位结果，较短输出是较长输出流的前缀。该关系直接可见，跟踪器将其确认为组合使用中的域分离缺陷。",
+     "scope": "design",
+     "affected": "MOZI-384、MOZI-512、MOZI-384-XOF、MOZI-512-XOF 的原始规范和参考实现",
+     "items": [
+      "forum:BWXG6OPAIQL32FMWWYJ3C4D6QMRGHGP4",
+      "forum:AO5AZ2MTJEXRJ5YBY54JOVMZQNHWFSOM",
+      "forum:GLMIC7PHESTDBHE76LMHS47QCAI6I2HT",
+      "ngcc:hash-20-1",
+      "ngcc-notes:hash-20-p1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Mozi 团队在 9 月 28 日宣布为每个变体加入不同的 4 位初始化域编码，以解决跨变体域分离问题。"
+    },
+    {
+     "id": "hash-20-2",
+     "title": "终止标记不一致导致规范中的跨速率关系",
+     "summary": "原始规范的 Algorithm 2 将终止标记放在各速率共用的绝对状态位，论坛报告称这使 MOZI-768 与 MOZI-1024 的规范模型出现跨变体关系，16 组构造样例均符合预测。参考实现按各变体的速率放置标记，阻断了所报告的构造，也使实现与规范不一致，论坛称 KAT 验证支持其对实现行为的判断。公开报告未附这 16 组消息，ngcc.dev 的本地核查确认了标记位置差异。",
+     "scope": "design",
+     "affected": "MOZI-768、MOZI-1024 的原始规范和参考实现",
+     "items": [
+      "forum:5657BKOE43VZOJSF47X5KAFZ5E6FA6CI",
+      "forum:AO5AZ2MTJEXRJ5YBY54JOVMZQNHWFSOM",
+      "forum:GLMIC7PHESTDBHE76LMHS47QCAI6I2HT",
+      "ngcc:hash-20-2",
+      "ngcc-notes:hash-20-p2",
+      "cryptverify:cv-8c745dee06"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Mozi 团队确认终止标记位置不一致，并宣布已按 Algorithm 2 修改参考实现、加入各变体的初始化域编码并重新生成 KAT。",
+     "match_notes": {
+      "cryptverify:cv-8c745dee06": "两者都是：Algorithm 2 把末块终止标记放在状态的固定绝对位，参考实现放在各变体速率之后的容量首位。"
+     }
+    },
+    {
+     "id": "hash-20-4",
+     "title": "MixColumn 的矩阵与算法定义不一致",
+     "summary": "原始规范 §2.4.2 展示的 α 矩阵与 Algorithm 4 的 `MUL` 在相同坐标顺序下定义了不同的 MixColumn，Listing 1 与提交的参考和优化实现均采用 `MUL`。穷举比较显示，两种定义在 65,536 个列输入中有 65,280 个结果不同，因此照录矩阵会得到不同的轮函数。两个线性层的分支数均为 5，报告未发现安全后果。",
+     "scope": "documentation",
+     "affected": "原始规范 §2.4.2，涉及全部 Mozi 变体",
+     "items": [
+      "forum:4EDW6KF2CYTGOMCGCNJFI36OG2CPO56D",
+      "forum:JFZWTWILJLQLLLKVISTCJ567IGMYWRYF",
+      "forum:GLMIC7PHESTDBHE76LMHS47QCAI6I2HT",
+      "ngcc:hash-20-4",
+      "paper:hash-20",
+      "cryptverify:cv-56a0381d65"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Mozi 团队确认定义不一致，并宣布已将规范中的 α 矩阵转置，使其与 Algorithm 4 和提交的实现一致。",
+     "match_notes": {
+      "cryptverify:cv-56a0381d65": "两者都是：§2.4.2 印出的 α 矩阵与 Algorithm 4 的 MUL 定义了不同的 MixColumn，代码用的是 MUL。"
+     }
+    },
+    {
+     "id": "hash-20-3",
+     "title": "填充缓冲区泄漏且未检查分配失败",
+     "summary": "六个参考实现的海绵函数每次调用都会分配 `padded_input`，成功返回前未释放，且未检查 `malloc` 的返回值。ngcc.dev 报告各实例调用 100 次后均留下 100 个未释放的分配块，论坛也在新启动的进程中复现了泄漏和分配失败时的空指针解引用。反复散列会使长时间运行的进程持续累积内存，分配失败可导致进程终止。论坛指出，流式处理的主优化实现不受此发现影响，但优化目录中部分配套基线文件仍有相同的泄漏。",
+     "scope": "implementation",
+     "affected": "全部六个参考实例及优化目录中的部分基线实现",
+     "items": [
+      "forum:LRPFLS5ERJWJALDYWIA4UHE5SDPQEVRU",
+      "ngcc:hash-20-3",
+      "ngcc-notes:hash-20-p3"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "泄漏不改变摘要， CryptVerify 不检查分配的内存是否释放；SAW 的内存模型里分配也不会失败。"
+     }
+    },
+    {
+     "id": "forum-f6748e9318",
+     "title": "CryptHash 接受无效的输出位长度",
+     "summary": "论坛报告两个 XOF 参考实例接受负数 `digest_len_bits`，跳过输出后仍返回成功。四个定长实例的参考与主优化实现按整字节检查长度，因此在请求超过额定位数 1 至 7 位时仍返回成功，但只写入额定字节数，调用方缓冲区的最后一个字节保持原值。报告者结合源码检查与新启动进程中的缓冲区测试复现了这些行为。",
+     "scope": "implementation",
+     "affected": "两个 XOF 参考实例及四个定长实例的参考和主优化实现",
+     "items": [
+      "forum:LRPFLS5ERJWJALDYWIA4UHE5SDPQEVRU",
+      "ngcc-notes:hash-20-p4"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，XOF 实例也取固定的输出长度，没有验证负值或超出额定位数的长度。"
+     }
+    },
+    {
+     "id": "cv-8d01a343b9",
+     "title": "外部消息和输出的字节串与 128 位 lane 之间缺少完整的序列化定义",
+     "summary": "- PDF 给出按列排列的 lane 顺序和状态比特索引公式，并在 AddConstant 中指出首字节是最低有效字节。外部消息、状态坐标和输出字节之间的完整转换没有写出。\n- 参考实现将连续 16 个外部字节解码为一个小端 128 位 lane，输出时按同一顺序写回。非整字节输入保留末字节的高位，舍弃未用低位，并在下一位写入填充 `1`。\n- 轮常量在已编码的数值 lane 中直接异或低字节，符合 §2.4.4 的字节级操作。外部位流的位序决定该字节如何呈现在序列化状态中。",
+     "scope": "documentation",
+     "affected": "MOZI-384、MOZI-512、MOZI-768、MOZI-1024、MOZI-384-XOF-256、MOZI-384-XOF-1024、MOZI-384-XOF-2048、MOZI-512-XOF-256、MOZI-512-XOF-1024、MOZI-512-XOF-2048",
+     "items": [
+      "cryptverify:cv-8d01a343b9"
+     ]
+    },
+    {
+     "id": "hash-20-p5",
+     "title": "式 (4) 对 ShiftRow 的两种写法方向相反",
+     "summary": "规范式 (4) 把 ShiftRow 既写成 RotR(C, ρ) 又写成 C[x,y,z−ρ mod 128]，两种读法是相反的约定。代码对小端的 128 位 lane 做循环右移。规范没有测试向量，无法独立确定。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-20-p5",
+      "cryptverify:cv-5c3ebed942"
+     ],
+     "match_notes": {
+      "cryptverify:cv-5c3ebed942": "两者都是：式 (4) 对 ShiftRow 的下标写法与循环右移的方向不一致。"
+     }
+    }
+   ]
+  },
+  "Neulaser": {
+   "findings": [
+    {
+     "id": "hash-21-1",
+     "title": "局部反馈碰撞使完整状态合并",
+     "summary": "三个 Neulaser 变体的局部反馈更新均存在两个不同输入产生相同反馈值的情况，而全局混合不读取随后被移出的寄存器首字，因此两个完整状态在一轮初始化后合并。报告者枚举 175,493 个局部反馈输入找到碰撞字对，随后无需额外搜索即可为三个变体构造固定 IV、等长、全轮碰撞。论坛给出了 Neulaser-512 参考和优化实现产生的完整相同摘要，后续帖子也报告复现了该局部反馈碰撞。",
+     "scope": "design",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "forum:ENAQP4ZG7BMA4R4VTSXAWS74ARE7D7SX",
+      "forum:7BQDTODFXUIOLN6JVFZN45OYHVVIAVD5",
+      "ngcc:hash-21-1"
+     ]
+    },
+    {
+     "id": "hash-21-2",
+     "title": "模约减使可达状态合并",
+     "summary": "三个 Neulaser 变体均直接载入完整的 32 位消息字，阶段 8 和 12 的字只通过模 2^32-5 的更新进入下一轮，因此不同消息字可使完整状态在一轮后合并。论坛报告给出了三个变体无需搜索即可构造的等长单块碰撞及其完整摘要。报告者还验证了 Neulaser-512 中由四个可独立合并的字产生的 16 条消息共享同一摘要。",
+     "scope": "design",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "forum:XQYQ4KEDXJKCSRQT6DY5XNA4WIHGJB4J",
+      "ngcc:hash-21-2",
+      "ngcc-notes:hash-21-p1",
+      "paper:hash-21",
+      "cryptverify:cv-71bdfe178f"
+     ],
+     "match_notes": {
+      "cryptverify:cv-71bdfe178f": "两者都源于同一点：参考实现把完整的 32 位消息字不经约减直接装入状态，大于等于 p 的字随后才被模约减；ngcc.dev 由此构造状态合并的碰撞。"
+     }
+    },
+    {
+     "id": "hash-21-3",
+     "title": "S 盒访存地址依赖秘密状态",
+     "summary": "三个变体的参考实现都在 nl_sbox_word 中用内部状态导出的索引访问跨缓存行的 256 字节 NL_SBOX，因此在消息内容保密时，查表地址取决于秘密输入。跟踪器依据源码确认了这种访存模式，实际利用取决于缓存侧信道条件。报告未声称实现了原像恢复，状态相关模约减的计时行为仍需针对目标平台检查。",
+     "scope": "side-channel",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024 的参考实现",
+     "items": [
+      "ngcc:hash-21-3"
+     ]
+    },
+    {
+     "id": "hash-21-4",
+     "title": "单次扫描可找到长随机消息的第二原像",
+     "summary": "三个 Neulaser 变体均可通过一次线性扫描在长随机目标中寻找能经模约减合并的消息字，命中时只需替换四个字节即可得到等长、完整摘要相同的第二原像。报告对 12,000,000,111 字节的独立均匀随机目标推导出 60.60%、60.11% 和 59.79% 的成功率，分别对应 Neulaser-512、Neulaser-768 和 Neulaser-1024。预先登记的端到端试验分别在 4/4、1/4 和 2/4 个目标上成功，报告还对 Neulaser-512 的成功样本进行了独立重哈希验证。报告据此指出，这些长随机目标上的第二原像攻击低于三个变体声称的安全强度。",
+     "scope": "design",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "forum:6YCZ2YOTJLU6NGXZJZCSYOAACDCYNGJZ",
+      "ngcc:hash-21-4"
+     ]
+    },
+    {
+     "id": "hash-21-5",
+     "title": "长度计算溢出导致成功返回却未写摘要",
+     "summary": "三个变体的参考和优化实现均在 CryptHash 中用 64 位无符号算术计算填充后长度，特定的略低于 2^64 − 64 的声明位长度会使计算结果回绕至不足一块。函数因此跳过处理循环、返回 0，既不读取消息也不写入摘要。报告者在全部六种实现中复现了这一行为，并用空消息验证了正常写入摘要的对照；跟踪器指出，提供所声明长度的实际消息需要约 2^61 字节。",
+     "scope": "implementation",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024 的参考和优化实现",
+     "items": [
+      "forum:7BQDTODFXUIOLN6JVFZN45OYHVVIAVD5",
+      "ngcc:hash-21-5"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 967、1223、1479 位；回绕只在声明长度接近 2^64 时出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "cv-396bd62ae9",
+     "title": "PRNG 初始化缺少输入字到状态级的映射和解码规则",
+     "summary": "- PDF 指定链值 V 和种子或密钥 K 共同初始化状态，也规定了公开 IV 常量的字节序，但未给出两个输入到各状态级的映射和逐字解码规则。\n- 参考实现把 V 放在 K 前面，从前到后每四字节解码一个大端字，填满当前模块的 16 级后再填下一模块。",
+     "scope": "documentation",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "cryptverify:cv-396bd62ae9"
+     ]
+    },
+    {
+     "id": "cv-4d1a150b35",
+     "title": "PRNG 输出字缺少用于链值和摘要的字节序",
+     "summary": "- PDF 规定了输出字的拼接顺序，以及从流中截取链值前缀和摘要后缀的位置，未给出单个输出字的字节序。\n- 参考实现逐字按大端序列化，非末块复制流的前缀作为下一链值的输入，末块从同一字节流复制后缀作为摘要。",
+     "scope": "documentation",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "cryptverify:cv-4d1a150b35"
+     ]
+    },
+    {
+     "id": "cv-169de8bd24",
+     "title": "分组常量缺少索引高低字各自的字节序",
+     "summary": "- PDF 给出 `C_i = (0^{v−64}, i_high, i_low)` 及高低字的数值定义，未规定各字内部的字节序。\n- 参考实现从高字到低字依次处理，每个字都从最高有效字节开始，与链值末尾八个字节逐字节异或。",
+     "scope": "documentation",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024",
+     "items": [
+      "cryptverify:cv-169de8bd24"
+     ]
+    },
+    {
+     "id": "hash-21-6",
+     "title": "被移出级中的消息字可用 2^17 工作量构造第二原像",
+     "summary": "状态按 `V ‖ K` 逐字载入，每个模块的首级 `s0` 在固定的字节位置上直接存放一个消息字（例如 Neulaser-512 每个 120 字节块的第 56–59 字节）。第一轮中 `s0` 只被局部反馈 Φ 读取，随后即被移出，全局函数不读它，因此任何使 Φ 取值相同的另一个字都会在一轮后得到相同的状态和摘要，与链值无关。由于 `F` 把输入的两个 16 位半字送入不同的 S 盒分支，Φ 可写成 `f1(high) + f2(low) − 5c (mod p)`，用 2^16 项的排序表和 2^16 次查找就能找出 Φ 的全部其他原像，每个可用字存在第二原像的概率约为 63%。ngcc.dev 在每个实例的 1,000 个随机 64 字节目标上分别对 651、622 和 612 个可用字找到了第二原像，所有替换在提交的 `CryptHash` 下都得到目标摘要；短于 60、28 和 60 字节的消息没有可用字。规范 Table 1 对短消息声称 n 位的第二原像安全性。",
+     "scope": "design",
+     "affected": "Neulaser-512、Neulaser-768、Neulaser-1024（参考和优化实现）",
+     "response": "none",
+     "response_note": "",
+     "items": [
+      "ngcc:hash-21-6"
+     ]
+    }
+   ]
+  },
+  "Pavelor": {
+   "findings": [
+    {
+     "id": "hash-22-1",
+     "title": "参考实现S盒查表与消息比特分支导致计时侧信道",
+     "summary": "参考实现的轮函数对每个依赖秘密的状态字节查表 AES_SBOX[in[i]]（CryptHash_AlgorithmInstance.c:77），256字节表跨多个缓存行；最后的不完整分组逐比特吸收，xor_bit 按每个消息比特分支（:177,199-200），GCC -O2 下保留条件跳转，凡消息长度不是 rate 整数倍时均受影响。在参考 Pavelor-512 上对504比特消息测得：指令数恰为常数加每个消息1比特7条；60,000条消息中每个1比特运行时间增加约0.7周期（9个标准差），全零消息比随机消息快216周期。该信道泄露最后不完整分组的汉明重量而非单个比特，查表的缓存信道未实测，也未演示消息恢复；优化实现使用AES指令，同样测试下无此发现。建议使用AESENC指令（以pshufb或比特切片AES作后备），并将尾部比特分支改为掩码异或。",
+     "scope": "side-channel",
+     "affected": "Reference Pavelor-512/768/1024（优化实现不受影响）",
+     "items": [
+      "ngcc:hash-22-1"
+     ]
+    },
+    {
+     "id": "cv-dec88da536",
+     "title": "消息与摘要的字节内位序未定义",
+     "summary": "- PDF 用有序位串定义消息、填充和摘要，并以十六进制字节展示测试向量，未说明字节与位串之间的映射。\n- 参考实现从每个消息字节的最高有效位开始读取，非整字节消息只使用末字节的高位；摘要按状态字节顺序复制，对应每组八个输出位从最高有效位开始排列。",
+     "scope": "documentation",
+     "affected": "Pavelor-512、Pavelor-768、Pavelor-1024",
+     "items": [
+      "cryptverify:cv-dec88da536"
+     ]
+    },
+    {
+     "id": "hash-22-p1",
+     "title": "ΓR 按输入子块还是输出子块编号，规范没有说明",
+     "summary": "§1.3 / Algorithm 6 把轮常量注入放在输出子块 j = 7，§2.5.2 给出的 ΓR 唯一的零却在下标 11。只有注意到 ΓR 按输入子块编号且 p1(7) = 11，两者才一致；规范从未说明 ΓR 用哪种编号。实现遵循 §1.3（`next[7] = RC ^ s[8]`），是正确的读法。读起来像缺陷，实为表述缺失。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-22-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "两处说法在弄清 ΓR 的编号方式后是一致的， CryptVerify 的规格按 Algorithm 6 写成并通过了 KAT 门，与实现一致，没有对照出差异，也没有把“未说明编号方式”记成发现。"
+     }
+    },
+    {
+     "id": "hash-22-p2",
+     "title": "Table 3 的 RC7 和 RC22 与 π 的小数展开错开一个十六进制位",
+     "summary": "24 个轮常量中有 22 个等于 π 小数部分连续的 128 位片段；RC7 和 RC22 则是对应的 π 片段（0x0801f2e2…4e69 和 0x0f6d6ff3…2004）移了一个十六进制位。代码遵循 Table 3。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-22-p2"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "规格直接取 Table 3 的数值，代码用的也是 Table 3，两者一致。 CryptVerify 不核对常量是否符合文档声称的来源（π 的小数展开）。"
+     }
+    },
+    {
+     "id": "hash-22-p3",
+     "title": "不校验实例声明的摘要长度",
+     "summary": "`CryptHash()` 只检查 digest_len_bits 是 8 的倍数且是 `init_state()` 认识的长度，从不与 DIGEST_BIT_LENGTH 比较。三个 .c 文件相同，所以用 digest_len_bits = 1024 调用 Pavelor-512 的共享库会悄悄返回完整的 Pavelor-1024 摘要。不影响 KAT，IV 也对三个变体做了域分离，不是密码学弱点，但偏离了每个库对应一个实例的约定。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-22-p3"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证向某个实例的库传入另一个变体的长度时的行为。"
+     }
+    }
+   ]
+  },
+  "QILIN": {
+   "findings": [
+    {
+     "id": "hash-23-1",
+     "title": "摘要长度未校验导致栈缓冲区越界",
+     "summary": "六个参考和优化实现的 CryptHash 均在使用 digest_len_bits 计算吸收速率前遗漏了长度校验，过大的速率可使末块处理越过固定栈缓冲区。ngcc.dev 报告称，参考实现还可能将越界读取的栈数据吸收进返回的摘要，或因速率为零而无法结束吸收循环。论坛作者用 ASan 和 UBSan 在参考和优化实现中复现了栈越界，并指出优化实现的末尾输出分支缺少拒绝无效长度的路径，某些短消息调用会返回成功却未写入 digest。ngcc.dev 将该发现标为已确认，并注明尚无控制流劫持演示。",
+     "scope": "implementation",
+     "affected": "QILIN-512、QILIN-768、QILIN-1024 的参考和优化实现",
+     "items": [
+      "forum:EWVYHOQAXFHOL2DBC275S636FIYFKE6O",
+      "ngcc:hash-23-1",
+      "ngcc-notes:hash-23-p3"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证过大或非法的摘要长度。"
+     }
+    },
+    {
+     "id": "forum-a34a9c84cf",
+     "title": "公开头文件的 uint64_t 定义冲突",
+     "summary": "六个参考和优化实现的公开头文件 CryptHash_AlgorithmInstance.h 将 uint64_t 定义为 unsigned long long，与 64 位 Linux（LP64）上 <stdint.h> 中的 unsigned long 定义冲突。论坛作者报告，随附 Makefile 可独立构建，但调用方同时引入这两个头文件时，GCC 和 Clang 均会报类型冲突。",
+     "scope": "implementation",
+     "affected": "QILIN-512、QILIN-768、QILIN-1024 的参考和优化实现",
+     "items": [
+      "forum:EWVYHOQAXFHOL2DBC275S636FIYFKE6O",
+      "ngcc-notes:hash-23-p5"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是公开头文件与 <stdint.h> 同时被包含时的编译冲突。 CryptVerify 单独编译参考实现，没有把它的头文件与其他代码一起使用。"
+     }
+    },
+    {
+     "id": "forum-ec2717ae68",
+     "title": "参考实现零位旋转触发未定义行为",
+     "summary": "三个参考实现的 Qilinf 在每轮使用旋转表中的零偏移调用 ROL64（28 个旋转量中有 12 个为零），导致宏对 64 位整数移位 64 位，触发 C 未定义行为。论坛作者在各实现的官方摘要长度下测试了 0 位和 100 位的正常消息输入，UBSan 在三个参考实现中均报告移位量越界。ngcc.dev 随后报告了实际后果：Clang 21 以 `-O2 -flto -mtune=znver4` 或 ICCS 指南的性能参数（针对 Zen 3/4/5 调优）构建时，三个实例的摘要都与 KAT_2_12 向量不符，全零单块消息与把第 8 字节改为 `ff` 的消息发生碰撞，`-O2` 构建的摘要还会在多次运行间变化；通用、Zen 2 和 Intel 调优、不带 LTO 的 Clang 以及 GCC 都能复现测试向量。优化实现把该层展开为 1 至 54 的旋转量，不受影响。把移位量与 63 相与即可恢复测试向量并消除碰撞。",
+     "scope": "implementation",
+     "affected": "QILIN-512、QILIN-768、QILIN-1024 的参考实现",
+     "items": [
+      "forum:EWVYHOQAXFHOL2DBC275S636FIYFKE6O",
+      "ngcc-notes:hash-23-p2",
+      "cryptverify:cv-e4a4c13729",
+      "ngcc:hash-23-2"
+     ],
+     "match_notes": {
+      "cryptverify:cv-e4a4c13729": "两者都是：Qilinf 用零偏移调用 ROL64，宏对 64 位整数右移 64 位，属于 C 未定义行为。",
+      "ngcc:hash-23-2": "同为参考实现 Qilinf 用旋转表中的零偏移调用 ROL64、对 64 位整数移位 64 位的未定义行为；ngcc.dev 进一步报告 Clang LTO 构建因此算出错误且相互碰撞的摘要。"
+     }
+    },
+    {
+     "id": "hash-23-p1",
+     "title": "Algorithm 4 的 S 盒与 Figure 1.3 不一致，实现遵循图",
+     "summary": "Algorithm 4 写 t5 = (a6 ∧ a0) ⊕ a5 和 b5 = (t4 ∧ t2) ⊕ t6，整个 S 盒里没有取反。Figure 1.3 在每一半的回绕门上多画了一个常数 1 输入（表示输入取反），参考代码正是这样实现的：`((~y[i][6]) & y[i][0]) ^ y[i][5]` 和 `((~t[i][4]) & t[i][2]) ^ t[i][6]`。§2 和 §3.2.2 都讨论用 lane 取反变换减少 S 盒里的 NOT 运算，前提就是存在 NOT，佐证图和代码是对的、Algorithm 4 是笔误。只照 Algorithm 4 实现会得到另一个哈希函数，过不了 KAT。ngcc.dev 认为这是该算法最有价值的一条。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-23-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格通过了 KAT 门并与实现证明等价，说明规格里的 S 盒带有取反；但记录里没有把“Algorithm 4 的文字没有取反、Figure 1.3 有”记成发现，可能是描述阶段读图时已按图补上。"
+     }
+    },
+    {
+     "id": "hash-23-p4",
+     "title": "状态字按主机字节序读写，规范未定义字节编码",
+     "summary": "状态字用 `memcpy(&val, ptr, 8)` 装载和写出，即主机字节序。参考实现因此只适用于小端机器，而规范没有定义 x_{i,j} 的字节编码，KAT 文件只能在小端主机上复现。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-23-p4",
+      "cryptverify:cv-f37d47bce7"
+     ],
+     "match_notes": {
+      "cryptverify:cv-f37d47bce7": "两者都是：规范没有定义状态字与外部字节之间的编码，参考实现直接拷贝 uint64_t 的内存表示（小端）。"
+     }
+    }
+   ]
+  },
+  "QuantaSylva": {
+   "findings": [
+    {
+     "id": "hash-24-1",
+     "title": "核心置换存在单次查询不变子空间区分器",
+     "summary": "完整轮数的 ChaCha Bahru 核心置换与 x2 坐标的平移操作可交换，因此 x2 不同的四个字相等所构成的 16w 维子空间在所有轮及最终列层中保持不变。只需选择该子空间内的一个状态做一次置换查询，即可将其与随机置换区分开，QSH-512 的优势为 1 - 2^-1536，QSH-768/1024 的优势为 1 - 2^-3072。论坛帖给出了 QSH-512 的具体输出，提交的参考实现和优化实现均可复现，Yuan 等人的论文第 7 节给出了证明。该攻击需要自由选择完整状态输入，在规定的固定 IV 哈希接口下不直接导致碰撞、原像或第二原像攻击。",
+     "scope": "design",
+     "affected": "All parameter sets (QSH-512, QSH-768, QSH-1024), core permutation only",
+     "items": [
+      "forum:BUUGULWWDDQT2XCVX5GICOLHQB5H6CXT",
+      "forum:XUAXWJADVANE33OZYPLNT4IEOLJU4IOJ",
+      "ngcc:hash-24-1",
+      "paper:hash-24"
+     ],
+     "response": "disputed",
+     "response_note": "设计者认为这只是 ChaCha Bahru 置换的结构性质而非密码学弱点，因为固定 IV 和消息注入结构使首次压缩输入落在该子空间之外，并表示可通过引入轮常数等标准手段消除该性质。"
+    },
+    {
+     "id": "hash-24-2",
+     "title": "树哈希截断链值限制 QSH 第二原像安全性",
+     "summary": "QSH-512 和 QSH-1024 声称具有 512 和 1024 比特的第二原像安全性，但每个叶块只向上传递截断为 m/2 比特的链值，其长度等于摘要长度，而且块的位置没有被绑定。攻击者可以把候选替换块的结果与长目标消息中全部 T 个叶链值逐一比较，命中后替换对应的叶块，其余树计算保持不变，代价约为 2^n / T 次压缩调用。在 2^64 比特的最大消息长度下，代价约为 2^462（QSH-512）和 2^975（QSH-1024）。这是基于规范与参考代码的多目标攻击代价估计；QSH-768 的链值长于摘要，因此不受影响。",
+     "scope": "design",
+     "affected": "QSH-512, QSH-1024 (specification and implementations)",
+     "items": [
+      "ngcc:hash-24-2"
+     ]
+    },
+    {
+     "id": "hash-24-3",
+     "title": "QSH 完整模式存在自由起点与低代价半自由起点碰撞",
+     "summary": "对任意消息块和标志，QSH 压缩函数关于完整输入状态可逆，因此在每条消息各自允许一次完整重置时，可以构造完整哈希模式下的显式自由起点碰撞。修订后的论文还把四步周期状态不变量推广到填充和树处理中：在两条消息共用一个选定重置的条件下，半自由起点碰撞搜索的代价分别至多为 2^64、2^128、2^128 次压缩调用（QSH-512/-768/-1024），并证明成功概率大于 0.39。在规定的固定重置下，只能以完整链值的生日代价（2^256、2^512、2^512）得到可复用的四重多碰撞，并不降低普通摘要碰撞的复杂度指数。这些结果都不是针对所提交 API 的普通碰撞。",
+     "scope": "design",
+     "affected": "QSH-512, QSH-768, QSH-1024",
+     "items": [
+      "ngcc:hash-24-3"
+     ]
+    },
+    {
+     "id": "cv-e874c068f2",
+     "title": "消息块解码未规定输入字的字节序",
+     "summary": "- PDF 给出消息块内各字的拼接顺序和字宽，但未规定同一个字内各输入字节的数值权重。\n- 参考实现将填充后消息的连续字节按小端解码为压缩函数使用的数值字，QSH-512 每字读取 4 字节，QSH-768 和 QSH-1024 每字读取 8 字节。\n- 这一转换适用于每个消息块，包括空消息填充后生成的块。",
+     "scope": "documentation",
+     "affected": "QSH-512、QSH-768、QSH-1024",
+     "items": [
+      "cryptverify:cv-e874c068f2"
+     ]
+    },
+    {
+     "id": "cv-7bf4c20206",
+     "title": "消息和填充标记未规定字节内的位序",
+     "summary": "- PDF 规定在消息末尾追加一个 `1` 位及若干 `0` 位，但未规定消息位和填充位在字节内从哪一端开始放置。\n- 参考实现对非整字节消息只保留末字节的有效高位，忽略输入中未使用的低位，并把填充 `1` 放在紧接有效位的下一位。\n- 当消息长度是 8 的倍数时，填充 `1` 占下一字节的最高位，空消息的首个填充字节因此为 `0x80`。",
+     "scope": "documentation",
+     "affected": "QSH-512、QSH-768、QSH-1024",
+     "items": [
+      "cryptverify:cv-7bf4c20206"
+     ]
+    },
+    {
+     "id": "hash-24-p1",
+     "title": "Remark 1 的文字说 flag 混入“最后一个字”，公式和算法用的是 S_0",
+     "summary": "§4 的 Remark 1 说“flag 通过 S_0 = S_0 ⊕ flag 混入状态的最后一个字”，“最后一个字”与公式里的 S_0 矛盾，Algorithm 3 第 5 行也是 S_0。实现用 `S[0]`。只是英文表述有误，但照字面理解的实现者会把 flag 异或进 S_63，得到另一个函数。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-24-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格按公式和 Algorithm 3（S_0）写成并通过了 KAT 门；Remark 1 里那句“最后一个字”的文字没有被采用，也没有记成发现。"
+     }
+    },
+    {
+     "id": "hash-24-p2",
+     "title": "Table 3 的轮数（10/19）与 §3.4 的 n_r（9/18）差一，未作说明",
+     "summary": "实现对 w = 32 取 9 轮、w = 64 取 18 轮，再加最后一次只做列的 G 层，正是 Algorithm 2（n_r = 9/18，再加 R*）。Table 3 的“Rounds 10 / 19”把最后这次只做列的操作也算作一轮，规范没有说明两者的关系；ngcc.dev 专门核对过，这不是轮数不足。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-24-p2"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格按 Algorithm 2（n_r 轮再加一次只做列的层）写成并通过了 KAT 门；Table 3 的轮数算法不同这一点没有影响规格，也没有记成发现。"
+     }
+    },
+    {
+     "id": "hash-24-p3",
+     "title": "§7.2.1 把 indistinguishable 写成了 distinguishable",
+     "summary": "§7.2.1 写“用理想压缩函数实例化时，它与随机预言机保持可区分（distinguishable）”，显然应为不可区分；按印出的文字，这句话断言的恰好是本意的反面。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-24-p3"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这是安全性论述里的用词错误，与算法定义无关，不在功能等价验证的范围内。"
+     }
+    }
+   ]
+  },
+  "TaiChi": {
+   "findings": [
+    {
+     "id": "hash-25-1",
+     "title": "内存分配失败时误报哈希成功",
+     "summary": "参考实现中，填充消息缓冲区分配失败时，TaiChi_Hash 未写入摘要便提前返回，CryptHash 仍返回 0，调用方可能把输出缓冲区中的旧数据当作有效摘要。ngcc.dev 在限制地址空间的测试中发现，两个不同的 16 MiB 输入均返回 0，且 64 字节输出保持原值，论坛作者也复现了该行为。内存充足时，对照输入产生不同摘要，常规 TaiChi-512 KAT 通过。",
+     "scope": "implementation",
+     "affected": "TaiChi-512/768/1024 参考实现",
+     "items": [
+      "forum:MXN3J7WZ5SVY7QY5YU2BOABMREACB6L2",
+      "ngcc:hash-25-1",
+      "ngcc-notes:hash-25-p3",
+      "paper:hash-25"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "SAW 的内存模型里内存分配不会失败，证明不会走到分配失败后不写摘要却返回 0 的分支。"
+     }
+    },
+    {
+     "id": "forum-1a435f5912",
+     "title": "通用参数碰撞安全声明存在反例",
+     "summary": "论坛作者指出，TaiChi v2.0 的通用碰撞复杂度声明 min{2^{d/2}, 2^c} 在 d > 3c/2 时不成立，并指出完备性论证遗漏了相应情形。作者报告了约需 2^{3c/4} 次查询的结构性碰撞途径，并在提交的 P_1920 上用 c <= 40 的参数完成了实验验证。三个提交实例均为 c = d，因此作者报告其 2^{d/2} 碰撞安全级别不受影响。作者随后称 EPrint 拒收了稿件，已提出申诉并将原稿及实验代码公布于 GitHub。",
+     "scope": "design",
+     "affected": "TaiChi v2.0 通用参数声明（d > 3c/2）",
+     "items": [
+      "forum:MFCK6BJ5WFJHHG4AOSGLKYXJS4WA5OCC",
+      "forum:RLJS5TQXGE57R32P25XJQBP6CNITYZAU"
+     ]
+    },
+    {
+     "id": "forum-fc8f3243f8",
+     "title": "第二原像安全性声明缺少证明",
+     "summary": "论坛作者指出，TaiChi v2.0 声称具有 2^c 级别的第二原像安全性，但未给出证明。作者也未报告复杂度低于 2^c 的攻击，因此该安全级别仍是开放问题。",
+     "scope": "design",
+     "affected": "TaiChi v2.0 第二原像安全性声明",
+     "items": [
+      "forum:MFCK6BJ5WFJHHG4AOSGLKYXJS4WA5OCC"
+     ]
+    },
+    {
+     "id": "hash-25-2",
+     "title": "TaiChi-1024 每次调用泄漏缓冲区",
+     "summary": "TaiChi-1024 参考实现的 TaiChi_Hash 在两次挤出并复制摘要后，未释放填充消息缓冲区。每次成功调用都会留下一个大小为 padded_len 的堆块，反复调用会使进程内存持续增长。论坛在新进程中复现了短消息每次泄漏 112 字节的现象，ngcc.dev 记录了 100 次调用后仍有 100 个未释放块。TaiChi-512、TaiChi-768 参考实现及优化实现不受影响。",
+     "scope": "implementation",
+     "affected": "TaiChi-1024 参考实现",
+     "items": [
+      "forum:MXN3J7WZ5SVY7QY5YU2BOABMREACB6L2",
+      "ngcc:hash-25-2"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "这是内存泄漏，不改变摘要。 CryptVerify 证明的是输出与规格相等以及执行中没有越界和未定义行为，不检查分配的内存是否释放。"
+     }
+    },
+    {
+     "id": "forum-22aa40eab7",
+     "title": "参考实现的轮常量数组存在数据竞争",
+     "summary": "三个参考实现并发调用 CryptHash 时，precompute_RC 会对共享数组 RC[120] 进行无同步的非原子写入，论坛作者指出这违反了 C11 的数据竞争规则。GCC 和 Clang 的 ThreadSanitizer 均在三个参考实现中报告了数据竞争，测试未观察到摘要不一致。六个使用预填充常量表的优化版本未触发诊断，TaiChi-1024 参考实现改用 pthread_once 的对照测试也未触发诊断，且摘要一致。",
+     "scope": "implementation",
+     "affected": "TaiChi-512/768/1024 参考实现",
+     "items": [
+      "forum:JWPIXLTPHTUPXBAALKODI7VBF2544BVA",
+      "ngcc-notes:hash-25-p2"
+     ],
+     "missed": {
+      "kind": "resource",
+      "reason": "证明是对单次 `CryptHash` 调用的顺序执行做的，不涉及多线程并发，看不到数据竞争。"
+     }
+    },
+    {
+     "id": "cv-16059d5d11",
+     "title": "消息与填充：未规定字节内的位序",
+     "summary": "- PDF 定义位串填充 `M ∥ 1 ∥ 0^j ∥ 1`，并规定置换输入按 lane 索引递增解析为 64 位小端字，未规定一个字节内先放哪一位。\n- 三个参考实现都保留末尾不完整消息字节的高位，并按 `7 - (bit_index % 8)` 放置两个填充 `1`；随后通过 `memcpy` 将填充后的字节复制到 64 位字数组，在验证使用的小端目标上按小端解释各字。\n- 这一位序决定非字节对齐消息保留哪些位，也决定空消息等字节对齐输入的填充位位置。",
+     "scope": "documentation",
+     "affected": "TaiChi-512、TaiChi-768、TaiChi-1024",
+     "items": [
+      "cryptverify:cv-16059d5d11"
+     ]
+    },
+    {
+     "id": "cv-e310b4bb19",
+     "title": "摘要输出：未规定速率 lane 的序列化顺序",
+     "summary": "- PDF 规定从终结后的速率分支以及所需的挤出分支取位串前缀，但未规定如何将输出 lane 转成该位串。\n- 参考实现通过 `memcpy` 按数组顺序复制速率字的内存字节；在验证使用的小端目标上，每个 lane 的低字节先输出。\n- TaiChi-512 和 TaiChi-768 只复制终结输出的前缀；TaiChi-1024 先复制完整的 112 字节终结输出，再追加一次挤出所得速率分支的前 16 字节。",
+     "scope": "documentation",
+     "affected": "TaiChi-512、TaiChi-768、TaiChi-1024",
+     "items": [
+      "cryptverify:cv-e310b4bb19"
+     ]
+    },
+    {
+     "id": "hash-25-p1",
+     "title": "enc(D) 在 c 位容量串中的位序没有规定",
+     "summary": "§1.4 说 enc(D)“除最低两位外为零”，但没有规定 c 位串如何映射到容量的各个 lane。实现异或到 `state[29]`（最后一个 lane）的第 0 位。结合 §1.6.1“每个 lane 是 64 位小端字”这是自然的读法，KAT 也使它成为事实标准，但规范没有写明。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-25-p1",
+      "cryptverify:cv-0360c5fac6"
+     ],
+     "match_notes": {
+      "cryptverify:cv-0360c5fac6": "两者都是：域分离标签 enc(D) 的两位落在容量的哪个 lane、哪两位，规范没有规定，实现异或到 state[29] 的最低位。"
+     }
+    }
+   ]
+  },
+  "CHIME": {
+   "findings": [
+    {
+     "id": "hash-26-1",
+     "title": "不变子空间使CHIME碰撞界降至2^64与2^160",
+     "summary": "在提交的置换中，每个256比特数组的重复字形式(x,x,x,x)在各层下保持不变，且每个轮常数把一个64比特字重复四次，因此整个非线性全轮置换存在384维不变子空间。对CHIME-512，有2^240个消息的消息族经正常填充后仍留在该子空间内，摘要只含两个独立64比特字，经典碰撞界约为2^64，而声称的是256比特；对CHIME-1024，论坛帖最初给出O(2^224)的界，ngcc.dev将其改进为约2^160次求值（成功概率大于0.39）。论坛帖给出了一个对称消息示例，其摘要可由参考实现和AVX2优化实现复现；另有一次搜索用2^32.95次折叠置换求值，得到两个63字节CHIME-512消息，其前256比特摘要相同，但这只是部分碰撞。完整碰撞尚未算出，全规模搜索也未运行；Yufei Yuan等人的论文对CHIME-512给出了2^64次求值内碰撞概率大于0.39的结论，但未涉及CHIME-1024的扩展。",
+     "scope": "design",
+     "affected": "CHIME-512、CHIME-1024（Round 1提交规范及实现）",
+     "items": [
+      "forum:5UIMK76TG55NELJD44XE7QVM2OPURHCK",
+      "forum:HLW3FPCIRT2UIR3YMYJJ5YW7SCGZENUL",
+      "forum:UXQLQX3ZQTNQNOHKJJXGOKZGVTCZQWGD",
+      "forum:ACKHWBZAFK7UQZXWNHZW5U3PK5E2JOX4",
+      "ngcc:hash-26-1",
+      "paper:hash-26"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队认同轮常数四个字相同是该结构问题的根源，发布勘误把轮常数改为各字互不相同，并随后发布了更新后的参考实现、优化实现和重新生成的KAT向量。"
+    },
+    {
+     "id": "hash-26-2",
+     "title": "参考实现未校验digest_len_bits导致越界写",
+     "summary": "CHIME-512和CHIME-1024参考实现的CryptHash（CryptHash_AlgorithmInstance.c:15-22）从不读取digest_len_bits，总是写出完整的64或128字节摘要并返回0；优化实现则对不匹配的长度返回-1且不写入任何数据，两套代码行为不一致。调用方若按较小的请求长度分配输出缓冲区，就会发生越界写：在AddressSanitizer下测得最多64字节（CHIME-512）或128字节（CHIME-1024）的heap-buffer-overflow。请求长度更大时，函数仍返回0，缓冲区尾部字节保持未写入。证据来自自动化工具LKQ PQC Hunter的动态测试和逐行源码检查，未显示秘密泄露或密码学攻破；建议的修复是在digest_len_bits不等于实例摘要长度时返回错误。",
+     "scope": "implementation",
+     "affected": "CHIME-512、CHIME-1024参考实现（Reference_Implementation）",
+     "items": [
+      "forum:2GZZAVWULBN2VOP6BXJ4SJGP3TKHIORR",
+      "forum:46PTZPGMRT2IHDI3EV6746LE2RH5XG4I",
+      "ngcc:hash-26-2",
+      "ngcc-notes:hash-26-p4"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队表示，2026年11月3日的更新版本已解决该发现，参考实现中CHIME-512的第278–281行和CHIME-1024的第289–292行加入了相应的输入校验。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者请求较短长度时的行为。"
+     }
+    },
+    {
+     "id": "cv-217638c5d5",
+     "title": "CHIME-1024：吸收和前馈使用的状态位置不同",
+     "summary": "- PDF 将 448 位消息块异或到状态的前 448 位，并把旧状态的最后 1088 位前馈。\n- 参考代码将前四个消息字放入 `A0[0..3]`，其余三个放入 `A1[1..3]`，前馈保留 `A1[0]` 及 `B0`、`B1`、`C0`、`C1`。\n- 填充仍在消息块的位 447 结束，这一位在代码布局中进入序列化状态位 511。",
+     "scope": "documentation",
+     "affected": "CHIME-1024",
+     "items": [
+      "cryptverify:cv-217638c5d5"
+     ]
+    },
+    {
+     "id": "cv-4d3fd133db",
+     "title": "CHIME-1024：末块标记翻转的状态位不同",
+     "summary": "- 按 PDF 的连续容量布局，`0ᶜ⁻¹ ∥ 1` 标记落在序列化状态的最后一位。\n- 参考实现翻转 `C1[0]` 的最低有效位，按规格阶段核实的字节和位顺序对应序列化位 1287。\n- 参考实现在保存前馈用的旧状态之前施加标记，因此标记同时进入置换输入和容量前馈。",
+     "scope": "documentation",
+     "affected": "CHIME-1024",
+     "items": [
+      "cryptverify:cv-4d3fd133db"
+     ]
+    },
+    {
+     "id": "cv-db05153ebf",
+     "title": "消息末尾的部分字节及序列化状态的字节内位序未定义",
+     "summary": "- PDF 定义消息为位串并规定填充位的逻辑顺序，但未写明部分消息字节中的有效位从哪一端开始。\n- PDF 给出了状态位与状态数组的下标范围，但未写明一个序列化状态字节中的首位对应哪个有效位。\n- 两份参考代码都保留部分消息字节的高位，清除未用低位，并按同一字节内顺序将填充过的消息位注入状态。",
+     "scope": "documentation",
+     "affected": "CHIME-512、CHIME-1024",
+     "items": [
+      "cryptverify:cv-db05153ebf"
+     ]
+    },
+    {
+     "id": "hash-26-p1",
+     "title": "移位与循环移位使用同一个符号，规范无法照文字实现",
+     "summary": "§1.3 用同一个 Unicode 字符 ≪ 定义了“左移 n 位”和“循环左移 n 位”两种运算，§1.6.1 的四处左向运算（29、31、13、7）又都用这个符号。参考实现把 29、31、13 当作循环移位，把 7 当作普通左移，把唯一的 ≫ 5（§1.3 根本没有定义这个符号）当作普通右移。§1.6.1、§3.1 等处都没有区分它们，独立实现者无法从文档复现 CHIME。ngcc.dev 认为这是该算法最有价值的一条。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-26-p1"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格通过了 KAT 门，说明规格阶段最终取到了与实现一致的移位与循环移位的分配；记录里记了字节序、Π_perm64 方向等四处与文档不同的地方，但没有把“两种运算共用一个符号”单独记成发现。"
+     }
+    },
+    {
+     "id": "hash-26-p2",
+     "title": "Π_perm64 / Π_perm32 的方向及整体字节序只能由 KAT 确定",
+     "summary": "§1.6.1 用向左的箭头书写这两个重排（b‖c‖d‖a ← a‖b‖c‖d）。按“输出 ← 输入”读，Π_perm64 是 (a,b,c,d) → (b,c,d,a)；代码执行的是 (a,b,c,d) → (d,a,b,c)，即它的逆，Π_perm32 同样是字面读法的逆。两处同向取逆，所以代码在箭头的另一种读法下自洽。再加上 §1.1 声明“大端”约定而代码用 `load64_le` / `store64_le`，整个置换的字节和字的次序没有规定清楚，只有 KAT 文件能把它定下来。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-26-p2",
+      "cryptverify:cv-1a480494e8",
+      "cryptverify:cv-b1a400b322"
+     ],
+     "match_notes": {
+      "cryptverify:cv-1a480494e8": "同一条记录也指出：§1.1 声明大端约定，代码按小端读写 64 位字。",
+      "cryptverify:cv-b1a400b322": "两者都是：Π_perm64 的重排方向，代码与 PDF 字面读法相反。"
+     }
+    },
+    {
+     "id": "hash-26-p3",
+     "title": "§1.5.2 对注入抗长度扩展位的时机前后矛盾",
+     "summary": "正文说“吸收完第 m−1 个消息块之后，执行 S_{m−1} ← S_{m−1} ⊕ (0^{c−1}‖1)”，但 S_{m−1} 按定义是吸收第 m−1 块之前的状态，公式和文字指的是循环中不同的时刻。实现遵循公式：在最后一个块的消息异或之前执行 `s.C1[0] ^= 1`。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-26-p3"
+     ],
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格按公式写成（在最后一块的消息异或之前注入），通过了 KAT 门并与实现一致；正文那句与公式矛盾的文字没有记成发现。"
+     }
+    }
+   ]
+  },
+  "Vedak": {
+   "findings": [
+    {
+     "id": "hash-27-1",
+     "title": "秘密状态索引8位S盒查表导致缓存侧信道",
+     "summary": "每次 apply_S 调用都会以演化中的状态字为索引，对 256 字节的 S_BOX_8 进行八次查表（Vedak-512 位于 CryptHash_AlgorithmInstance.c:167-180，Vedak-768/1024 位于 :165-178）。这些访存按依赖消息的秘密状态选择缓存行，构成缓存侧信道。源码中消息复制部分的 if (bit) 不在此发现范围内，因为 GCC -O2 会将其编译为无分支代码。该发现未声称存在原像恢复攻击，利用依赖缓存侧信道。修复较容易：规范中的 S 盒为4位，可改用16项寄存器内 pshufb 查表或比特切片电路，替代合并后的256字节表。",
+     "scope": "side-channel",
+     "affected": "Reference Vedak-512/768/1024",
+     "items": [
+      "ngcc:hash-27-1"
+     ]
+    },
+    {
+     "id": "cv-dc17d2c7a4",
+     "title": "ω 未定义轮常数十六进制位与八个状态半字节的对应关系",
+     "summary": "- PDF 指定向状态前八个半字节注入常数，并列出各轮的 32 位常数，但未给出印刷数字到各目标位置的对应规则。\n- 参考实现把常数数值异或到 `state[0]` 的高 32 位。在其大端状态表示中，最左边的印刷数字对应首个目标半字节，其余数字依印刷顺序对应后续位置。\n- 这一约定在每轮应用，并影响三个变体的空消息摘要。",
+     "scope": "documentation",
+     "affected": "Vedak-512、Vedak-768、Vedak-1024",
+     "items": [
+      "cryptverify:cv-dc17d2c7a4"
+     ]
+    },
+    {
+     "id": "cv-90146e7a0b",
+     "title": "非整字节消息未定义末字节的有效位从哪一端起算",
+     "summary": "- PDF 说明十六进制消息只取前 `Msg_Len` 位，未定义字节内从哪一位开始计数。\n- 参考实现从每个字节的 bit 7 向 bit 0 读取，达到消息位数后停止。因此末字节仅部分有效时，未用低位不参与计算。",
+     "scope": "documentation",
+     "affected": "Vedak-512、Vedak-768、Vedak-1024",
+     "items": [
+      "cryptverify:cv-90146e7a0b"
+     ]
+    },
+    {
+     "id": "hash-27-m1",
+     "title": "位串到状态单元（字节）的映射未唯一指定",
+     "summary": "Vedak 位到字节映射未唯一指定。\n\n适用范围与条件：窄接口互操作缺陷。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-27",
+      "cryptverify:cv-45266e01a1"
+     ],
+     "match_notes": {
+      "cryptverify:cv-45266e01a1": "两者都是：规范没有规定位串与状态字（半字节、字节）之间的对应关系。"
+     }
+    },
+    {
+     "id": "hash-27-p1",
+     "title": "ψ 的循环移位方向与规范的记号相反",
+     "summary": "§2.4.3 把按 32 位分块的循环移位写作 ≪₃₂ m_i，§2.1 把 ≪ 定义为循环左移；参考实现执行的是循环右移（`rotr32`）。两种读法只在 m_i ∈ {0, 16} 的三行相同，其余七行照规范的左移记号实现会得到不同的置换，过不了 KAT。Table 2 的移位量与代码完全一致，所以纯粹是方向和记号的缺陷。另外 ≪₃₂ 从未被正式定义，“分块”的粒度（每个 32 位半字各自旋转）也只能靠推断。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-27-p1",
+      "cryptverify:cv-8f94431748"
+     ],
+     "match_notes": {
+      "cryptverify:cv-8f94431748": "两者都是：ψ 的 32 位分块循环移位，§2.4.3 的记号是左移，实现（与 §3.2.3）是右移。"
+     }
+    },
+    {
+     "id": "hash-27-p2",
+     "title": "不校验实例声明的摘要长度",
+     "summary": "`CryptHash()` 只检查 digest_len_bits ∈ {512, 768, 1024}，从不与 DIGEST_BIT_LENGTH 比较。三个 .c 文件相同，Vedak-512 的库会照样输出 128 字节的 Vedak-1024 摘要。不影响 KAT。",
+     "scope": "implementation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-27-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证向某个实例的库传入另一个变体的长度时的行为。"
+     }
+    }
+   ]
+  },
+  "XRH-1": {
+   "findings": [
+    {
+     "id": "hash-28-1",
+     "title": "参考实现在消息长度接近2^64时输出常量摘要",
+     "summary": "ngcc.dev指出参考实现CryptHash按(msg_len_bits + state.rate_bits) / state.rate_bits计算分组数（CryptHash_AlgorithmInstance.c:263），当msg_len_bits处于2^64 − r到2^64 − 1之间时求和回绕，分组数为零，于是不吸收任何数据、不做填充、也不读取消息，摘要就是全零状态的挤出值，开头为若干零比特。XRH-1-512、-768、-1024分别有704、448、192个长度共享同一摘要；AVX2实现的循环写法不同，在该区间仍会读取消息，故两套实现结果不一致。见证程序将不可访问的页作为消息传入，在每个实例上用四个长度得到相同摘要且不同于空消息的摘要，GCC与Clang构建结果一致。该类消息需要2^61字节，实际不可达；另外在32位size_t目标上state.rate_bits*i的乘法会使2^32比特及以上消息的最后一个分组位置出错，这一点只做了模拟而未实际构建。",
+     "scope": "implementation",
+     "affected": "XRH-1-512、-768、-1024 参考实现（AVX2实现在该区间行为不同）",
+     "items": [
+      "ngcc:hash-28-1"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 711、455、199 位；回绕只在消息长度接近 2^64 时出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "hash-28-2",
+     "title": "置换分析中两处陈述被计算反驳",
+     "summary": "ngcc.dev指出规范§3.1.2（第21页）称“当输入和输出差分各仅含一个活动单元时，XRH-p不存在5轮不可能差分区分器”，但每一对这样的差分在5轮上都是不可能的：一个活动单元两轮前向传播以概率1扩展为恰好16个活动列，而一个活动输出单元要求三轮之前全部64列活动，二者无法相遇；该结论对三种轮对齐下全部3×256×256个位置对成立，并经精确传播、截断SAT模型和2000组随机对验证。§3.1.3称n轮的次数至多2^n、逆至多3^n，“与SHA-3相同”，但XRH-p一轮施加两次S盒层，故一轮次数为4、逆为9，所发布置换一轮后维度3的立方和非零，由此推导的16轮零和不成立。两处均非安全声明，且规范未排除全轮零和，不导出对更多轮的攻击。",
+     "scope": "design",
+     "affected": "规范§3.1.2与§3.1.3（XRH-p，XRH-1与XRH-2共享）",
+     "items": [
+      "ngcc:hash-28-2"
+     ]
+    },
+    {
+     "id": "forum-e6f3b69689",
+     "title": "CryptHash未校验digest_len_bits导致缓冲区溢出等异常",
+     "summary": "论坛LK-PQC-Hunter使用自动化工具LKQ PQC Hunter报告CryptHash未校验digest_len_bits，且挤出阶段int到size_t转换与按字节除法截断在三个固定输出实例（CryptHash_AlgorithmInstance.c:257-298，优化实现对应AVX2汇编）产生三种异常行为：负值（测试-256、-8、-1）被转换为接近2^64的大无符号值，进入while循环无界越界写直至进程崩溃，ASan在参考实现报告heap-buffer-overflow（WRITE大小88/56/24），优化实现写至未映射页触发SEGV；1或7比特等亚字节正长度使bits_to_squeeze/8为0，memcpy写0字节，返回0且不写入缓冲区；向XRH-1-512等传入256或1024等其他非官方字节对齐长度时按请求挤出而不拒绝。该行为仅在调用者传入不同于DIGEST_BIT_LENGTH时发生，标准调用不受影响，不涉及密码设计问题；建议在CryptHash入口加入如if (digest_len_bits != DIGEST_BIT_LENGTH) return -1;的检查并更新AVX2汇编。全部6个实例在64位Linux沙箱内经新进程复现。",
+     "scope": "implementation",
+     "affected": "全部6个实例（Reference与Optimized × XRH-1-512/-768/-1024）",
+     "items": [
+      "forum:Y7J7APE3MTHLVYEVUQYCDNQ3ZLLOCCQY",
+      "ngcc-notes:hash-28-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证负值、过大或非整字节的摘要长度。"
+     }
+    },
+    {
+     "id": "hash-28-m1",
+     "title": "规范没有规范性地给出 18 个轮常量",
+     "summary": "XRH1 缺失轮常数，已有可执行的分歧见证。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-28",
+      "cryptverify:cv-464bdd7105"
+     ],
+     "match_notes": {
+      "cryptverify:cv-464bdd7105": "两者都是：规范只说轮常量取自 π 的小数展开，没有给出常量表或取位规则。"
+     }
+    },
+    {
+     "id": "hash-28-p1",
+     "title": "1280 位状态的字节编码未规定",
+     "summary": "规范只在 F_2^1280 上描述，Figure 1.3 从右到左给列编号 63…0，但没有说明消息字节如何对应到（行，列）。实现直接把 20 个 lane 的 uint64_t 数组当作字节数组，把消息字节异或进去，所以映射依赖主机字节序：KAT 只能在小端主机上复现，独立实现者无法从文档推出这个映射。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-28-p1",
+      "cryptverify:cv-5ea267785b"
+     ],
+     "match_notes": {
+      "cryptverify:cv-5ea267785b": "两者都是：规范没有规定外部字节与状态矩阵之间的映射，参考实现按状态数组的内存字节读写。"
+     }
+    }
+   ]
+  },
+  "XRH-2": {
+   "findings": [
+    {
+     "id": "hash-29-1",
+     "title": "消息长度接近2^64时摘要恒定（参考实现）",
+     "summary": "参考实现 CryptHash 按 (msg_len_bits + state.rate_bits) / state.rate_bits 计算分组数（CryptHash_AlgorithmInstance.c:262）。当 msg_len_bits 位于 2^64 − r 到 2^64 − 1 时求和回绕、分组数为零，不吸收消息、不做填充、从不读取消息，摘要即全零状态的挤压输出，其开头为零比特。影响 XRH-2-512、-768、-1024 参考实现（r 分别为 704、448、192 比特），而 AVX2 实现在此范围内仍读取消息，两者结果不一致。该情形需 2^61 字节消息，实际不可达；witness 以不可访问页作为消息，在每个实例上对该范围内四个长度得到相同摘要，GCC 与 Clang 构建一致。同一表达式中 state.rate_bits*i 以 size_t 相乘（:263,268），在 32 位 size_t 目标上会对 2^32 比特以上消息错放最后分组，此点仅经模拟未实际构建。",
+     "scope": "implementation",
+     "affected": "XRH-2-512/-768/-1024 reference implementation（AVX2 实现行为不同）",
+     "items": [
+      "ngcc:hash-29-1"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "证明把消息长度固定为 711、455、199 位；回绕只在消息长度接近 2^64 时出现，不在证明约束内。"
+     }
+    },
+    {
+     "id": "hash-29-2",
+     "title": "置换分析中两处陈述与计算矛盾",
+     "summary": "规范 §3.1.2（第21页）称 XRH-p 在输入输出差分各仅一个活动单元时不存在 5 轮不可能差分区分器，但实际上每一对这样的差分在 5 轮上都是不可能的：一个活动单元两轮前向以概率 1 扩展到恰好 16 个活动列，而一个活动输出单元要求三轮前所有 64 列活动，二者无法相遇；此结论经精确传播、截断 SAT 模型及 2000 组随机对验证成立，同一搜索未发现 6 轮上不可能的单单元对（为该模型的搜索结果而非证明）。§3.1.3 称 n 轮次数至多 2^n、逆至多 3^n（与 SHA-3 相同），但 XRH-p 每轮施加两次 S 盒层，故一轮次数为 4、逆为 9，shipped 置换一轮后维度 3 的 cube sum 非零，由此导出的 16 轮 zero-sum 并不成立。影响规范 §3.1.2 与 §3.1.3（XRH-p，XRH-1 与 XRH-2 共享）。两处均非安全声明，对完整 18 轮无影响，不导出对更多轮的攻击。",
+     "scope": "design",
+     "affected": "Specification §3.1.2、§3.1.3（XRH-p，XRH-1 与 XRH-2 共享）",
+     "items": [
+      "ngcc:hash-29-2"
+     ]
+    },
+    {
+     "id": "forum-d5f41e8248",
+     "title": "CryptHash 未校验 digest_len_bits 导致三种异常",
+     "summary": "自动化工具 LKQ PQC Hunter 报告 CryptHash 入口未校验 digest_len_bits，且挤压阶段存在有符号 int 到无符号 size_t 的转换与按字节除法截断（CryptHash_AlgorithmInstance.c:256-297，优化实现同逻辑编译于 CryptHash_AlgorithmInstance_AVX2.s），产生三种异常行为。其一，负 digest_len_bits（测试 -256、-8、-1）回绕为接近 2^64 的大无符号值，使 bits_to_squeeze 等于 rate_bits 并无界越界写 digest 直至崩溃，ASan 下 3 个 C 参考实例报 heap-buffer-overflow、3 个优化实例写至未映射页 SEGV。其二，次字节正长度（1、7 比特）因 bits_to_squeeze/8 取 0 而写 0 字节、返回 0，留下缓冲区未写。其三，其他非官方字节对齐正长度（如对 XRH-2-512 传 256 或 1024 比特）照常挤压并返回 0 而非拒绝。仅当调用方传入不同于 DIGEST_BIT_LENGTH 的长度时出现，标准调用与所有 KAT 不受影响，不涉及密码学设计问题；建议在入口加 digest_len_bits != DIGEST_BIT_LENGTH 校验。影响全部 6 个实例（Reference 与 Optimized × XRH-2-512/-768/-1024）。",
+     "scope": "implementation",
+     "affected": "全部 6 个实例（Reference_Implementation 与 Optimized_Implementation × XRH-2-512/-768/-1024）",
+     "items": [
+      "forum:MBSY7DHBZV72GOH5IJQSQ4VMCBUHHZJE",
+      "ngcc-notes:hash-29-p1"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证负值、过大或非整字节的摘要长度。"
+     }
+    },
+    {
+     "id": "cv-4dcf9a3e31",
+     "title": "吸收与挤出：外部字节串与状态矩阵之间的映射未规定",
+     "summary": "- PDF 定义了 20 行、64 列的状态，以及吸收时异或消息块、挤出时截取状态前缀的规则，但未给出外部字节串如何对应状态的行和列。\n- 三个参考实现都直接通过字节指针读写 `uint64_t` 状态数组的内存表示；在 KAT 所对应的小端布局中，先处理低行号，每行最低有效字节在前，首字节对应第 0 行的第 7 至第 0 列。\n- 末尾不足一字节的输入取该字节的高位；摘要按同一状态字节布局抽取。\n- 记录中的行内大端试验在空消息时就与 KAT 不符，行内小端布局也在 XRH-2-512 的 704 位吸收边界前后得到核对。",
+     "scope": "documentation",
+     "affected": "XRH-2-512、XRH-2-768、XRH-2-1024",
+     "items": [
+      "cryptverify:cv-4dcf9a3e31"
+     ]
+    },
+    {
+     "id": "hash-29-m1",
+     "title": "轮常量所用的 π 位序约定不唯一",
+     "summary": "XRH2 的 pi 位序约定不唯一。\n\n适用范围与条件：窄互操作缺陷。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-29",
+      "cryptverify:cv-1a5ca90cae"
+     ],
+     "match_notes": {
+      "cryptverify:cv-1a5ca90cae": "两者都是：轮常量从 π 的小数位到轮号和状态列的映射，规范没有唯一规定。"
+     }
+    }
+   ]
+  },
+  "ZC-DM": {
+   "findings": [
+    {
+     "id": "forum-1f2ed6c3a4",
+     "title": "ZC-1536 零和性质估算有误",
+     "summary": "ZC-DM 团队报告，ZC-1536 的零和性质原先估算有误。由于 χ_3 及其逆的代数次数均为 2，从中间状态向前、向后各执行六轮的映射次数均至多为 64，据此可构造代价约为 2^65 次置换求值的十二轮零和区分器。团队指出，该区分器未建立哈希碰撞、原像或第二原像攻击。",
+     "scope": "design",
+     "affected": "ZC-1536 置换",
+     "items": [
+      "forum:KNH3Y5ZCZO7MAYZ4FBYU76ZAYGGDQHLE"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队指出原估算有误，并给出约 2^65 次置换求值的更正。"
+    },
+    {
+     "id": "hash-30-1",
+     "title": "ZC-1536 单 lane 迭代差分",
+     "summary": "Qinghe Crypto Group 报告，Round 1 的 ZC-1536 存在一条单 lane 迭代差分，单轮权重为 32，对 -512、-768 和 -1024 分别给出七轮 2^224、十一轮 2^352 和十二轮 2^384 的理论碰撞估算。ngcc.dev 报告，前三轮消息修改将 -768 的估算降至 2^288 次后续候选测试，并给出了有效填充消息的四轮碰撞；-1024 的初步分析仅在测试链值上得到可解方程组。后续证书验证了 -768 全轮调度和 -512 十一轮调度下前三轮的可达性，其独立采样方案为取得 2^288 个 -768 候选可能需要期望多达 2^352 次提议。全轮估算仍取决于后续轮条件的独立性及整条路径的可满足性，尚无十二轮碰撞。",
+     "scope": "design",
+     "affected": "Round 1 ZC-DM-1536-512、-768、-1024",
+     "items": [
+      "forum:FCGYUVDJV4QBMGG64KAK6X2QZOZ6W4QX",
+      "ngcc:hash-30-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队确认该差分路径在所述假设下存在，并在 v1.1 中调整 ZC-1536 的平面移位和 θ 的首个奇偶校验移位。"
+    },
+    {
+     "id": "forum-8013e8fa88",
+     "title": "ZC-1280 单 lane 迭代差分",
+     "summary": "Qinghe Crypto Group 报告，ZC-1280 存在一条单 lane 迭代差分，单轮权重为 128。报告对 ZC-DM-1280-512、-768 和 -1024 分别给出一轮 2^128、两轮 2^256 和三轮 2^384 的理论碰撞估算，前提是路径可满足、轮间条件独立且有效消息诱导的输入分布维持所述概率。",
+     "scope": "design",
+     "affected": "Round 1 ZC-DM-1280-512、-768、-1024",
+     "items": [
+      "forum:FCGYUVDJV4QBMGG64KAK6X2QZOZ6W4QX"
+     ]
+    },
+    {
+     "id": "hash-30-2",
+     "title": "ZC-1536 八列迭代差分",
+     "summary": "ngcc.dev 针对 Round 1 的 ZC-DM-1536-512 和 -768 报告了一条八列迭代差分，估算碰撞工作量分别为 2^125.1 和 2^129。十个概率轮的独立性仍是假设，测量窗口最长为四轮，原分析只实际得到三轮和四轮碰撞。OceanWay University 用未公开的方法为两个变体各给出一对七轮碰撞，ngcc.dev 报告这些碰撞已在参考代码和独立模型中复现，且对应的十二轮摘要不同。七轮样例未验证这条差分路径或其独立性假设，v1.1 也尚未在该条目中评估。",
+     "scope": "design",
+     "affected": "Round 1 ZC-DM-1536-512、-768",
+     "items": [
+      "forum:RJTBBGZU75Q2JYMO4XJOH4K4R74WVQ3Y",
+      "ngcc:hash-30-2"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队在 v1.1 中将该路径所依赖的两个移位层的 ZC-1536 平面 2 偏移从 (5, 0) 改为 (5, 1)。"
+    },
+    {
+     "id": "hash-30-3",
+     "title": "ZC-1280 稀疏八列迭代差分",
+     "summary": "论坛与 ngcc.dev 报告，Round 1 的 ZC-DM-1280-512 存在一条完全位于速率部分的八列迭代差分，均匀输入下的单轮概率为 2^-16。报告用合法消息前缀和前三轮消息修改构造候选对，若剩余九轮在该分布上独立地以 2^-16 的概率通过，预计需要 2^144 个候选，低于 2^256 的摘要生日界。ngcc.dev 记载了一个四轮碰撞实例，并确认同一消息对的十二轮摘要不同；全轮概率尚未证实，v1.1 尚未在该条目中评估。",
+     "scope": "design",
+     "affected": "Round 1 ZC-DM-1280-512",
+     "items": [
+      "forum:NVJUXBKSSV4OQU7AZCYH5TGLLUUHH4FR",
+      "ngcc:hash-30-3"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队在 v1.1 中调整了 ZC-1280 的平面 1、2 和 4 的第二次移位。"
+    },
+    {
+     "id": "hash-30-4",
+     "title": "表 1.1 的六个轮常量顺序有误",
+     "summary": "Round 1 规范表 1.1 所列的六个轮常量与共享置换头文件中的执行顺序不一致，影响全部六个 ZC-DM 实例。ngcc.dev 报告，原参考实现的每个实例均通过全部 4,097 个 KAT_2_12 向量，仅将这六个常量改按表中顺序执行后，每个实例均无法复现任何向量。十二个常量仍互不相同，报告未发现安全后果。",
+     "scope": "documentation",
+     "affected": "全部六个 ZC-DM 实例及共享置换头文件",
+     "items": [
+      "ngcc:hash-30-4",
+      "ngcc-notes:hash-30-p1",
+      "cryptverify:cv-4892418f97"
+     ],
+     "response": "fix_proposed",
+     "response_note": "设计团队在 v1.1 中将表 1.1 的顺序更正为参考实现采用的顺序。",
+     "match_notes": {
+      "cryptverify:cv-4892418f97": "两者都是：Table 1.1 的六个轮常量与参考实现的使用次序不同。"
+     }
+    },
+    {
+     "id": "hash-30-m1",
+     "title": "状态序列化未唯一指定",
+     "summary": "ZC-DM 状态序列化未唯一指定。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-30",
+      "cryptverify:cv-438d61cb4b"
+     ],
+     "match_notes": {
+      "cryptverify:cv-438d61cb4b": "两者都是：吸收块和摘要字节与状态坐标之间的序列化，规范没有唯一规定。"
+     }
+    }
+   ]
+  },
+  "ZC-DMC": {
+   "findings": [
+    {
+     "id": "hash-31-1",
+     "title": "零初始值导致跨实例区分",
+     "summary": "原始零 IV 版 ZC-DMC-1536-512 和 ZC-DMC-1536-768 共用同一置换，吸收速率与容量的边界不同。清华哈希实验室报告了满足规定填充的三块构造，使两个实例的首个 64 位挤出块相同，理想情况下该事件的概率为 2^-64。ngcc.dev 报告称，官方 CryptHash 库对所构造消息返回相同的前八个摘要字节，单比特对照的结果不同。Iphe 算法组另行报告了一个三块见证，所展示的关系限于两个实例的首个挤出块。",
+     "scope": "design",
+     "affected": "原始零 IV 版 ZC-DMC-1536-512、ZC-DMC-1536-768",
+     "items": [
+      "forum:CVL24T5A4ILSD6V2GACF73MENNFQC3JB",
+      "forum:R4Y2U6SYSDUPFSVPGYIYSXGWVGQKVIDJ",
+      "forum:BWXG6OPAIQL32FMWWYJ3C4D6QMRGHGP4",
+      "ngcc:hash-31-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "ZC-DMC 团队确认零 IV 允许该构造，并在修订规范中为两种置换宽度的 512、768 和 1024 位摘要实例分别设置容量区末端的 IV 标签 001、010 和 100。"
+    },
+    {
+     "id": "forum-cd971b66fd",
+     "title": "ZC-1536 零和性质估算有误",
+     "summary": "ZC-DMC 团队报告，ZC-1536 的 χ₃ 及其逆映射的代数次数均为 2，从中间状态向前、向后各运行六轮所得映射的次数均至多为 64。对 65 维仿射子空间求和可在两端得到零和，成本约为 2^65 次置换计算。团队指出，该结果是底层置换的区分性质，未据此建立哈希碰撞、原像或第二原像攻击。",
+     "scope": "documentation",
+     "affected": "ZC-1536 置换的零和性质分析",
+     "items": [
+      "forum:3JTTFPDEHLVR7QMFQWGFFKBT33Z3BKBR",
+      "paper:hash-31"
+     ],
+     "response": "confirmed",
+     "response_note": "ZC-DMC 团队主动报告了原估算有误，并给出约 2^65 次置换计算的修正估算。",
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这是设计方对置换零和性质的复杂度估算有误，属于安全分析的内容。 CryptVerify 验证的是实现与规格的功能等价，不复核安全分析里的数值。"
+     }
+    },
+    {
+     "id": "hash-31-2",
+     "title": "三轮消息修改导出条件碰撞估计",
+     "summary": "清河密码组报告了 ZC-1536 的单轮权重为 32 的迭代差分，并在其模型下给出 -512 七轮、-768 十一轮和 -1024 十二轮的碰撞估计，分别为 2^224、2^352 和 2^384。ngcc.dev 报告称，三轮仿射消息修改已用于构造 -768 的合法四轮碰撞，-1024 则只在测试链值上验证了方程可解，尚未构造可达这些链值的前缀。若第 4 至 12 轮独立且各以 2^-32 的概率通过，-768 预计需测试约 2^288 个满足前三轮条件的候选对，迄今未展示全轮碰撞。后续报告给出了 -768 的可达前三轮证书及足量候选，但采用其单独的采样器时，获得 2^288 个合格候选对预计最多可需 2^352 次提议，该开销不适用于前述仿射生成方法。",
+     "scope": "design",
+     "affected": "ZC-DMC-1536-768、ZC-DMC-1536-1024，原论坛估计也涉及 -512",
+     "items": [
+      "forum:UPLLMJ35VZ5K7U2BZ7RHJMVYG2ZSRN2Z",
+      "ngcc:hash-31-2"
+     ],
+     "response": "confirmed",
+     "response_note": "据清河密码组转述，设计团队确认该差分路径在所述假设下存在，后续 v1.1 公告对共用线性层移位偏移量的修订仅适用于 ZC-DM。"
+    },
+    {
+     "id": "forum-3169ec5cd5",
+     "title": "ZC-1280 单通道迭代差分",
+     "summary": "清河密码组另行报告了适用于 ZC-1280 各实例的单通道迭代差分，单轮差分权重为 128。在差分轨迹可达、轮间条件独立且合法消息诱导的分布保持所述概率的假设下，-512、-768 和 -1024 分别得到一轮、两轮和三轮的理论碰撞估计，成本分别为 2^128、2^256 和 2^384。",
+     "scope": "design",
+     "affected": "ZC-DMC-1280-512、ZC-DMC-1280-768、ZC-DMC-1280-1024",
+     "items": [
+      "forum:UPLLMJ35VZ5K7U2BZ7RHJMVYG2ZSRN2Z"
+     ]
+    },
+    {
+     "id": "hash-31-3",
+     "title": "八列迭代差分的条件碰撞估计",
+     "summary": "ngcc.dev 报告了影响 ZC-DMC-1536-512 和 -768 的八列迭代差分，假设十个概率轮独立时，碰撞成本分别约为 2^125.1 和 2^129。逐轮及最多四轮窗口的测量未验证十轮独立性，该路径仅展示了三轮和四轮碰撞。OceanWay University 另行公布了原始零 IV 版两个实例各一组七轮完整摘要碰撞，ngcc.dev 称这些碰撞已复现，且同一消息对的十二轮摘要不同。七轮碰撞的方法未公开，因此这些样本未验证该差分路径或其独立性假设。",
+     "scope": "design",
+     "affected": "ZC-DMC-1536-512、ZC-DMC-1536-768",
+     "items": [
+      "forum:KHX6YVI3UC32VI7TWT6E6CBTF7U4C3KW",
+      "ngcc:hash-31-3"
+     ]
+    },
+    {
+     "id": "hash-31-4",
+     "title": "ZC-1280 稀疏差分的条件碰撞估计",
+     "summary": "报告指出，ZC-DMC-1280-512 存在完全位于 704 位速率区的八列迭代差分，均匀输入下的单轮通过概率为 2^-16。研究者从零 IV 构造了合法前缀，以仿射消息修改满足前三轮条件，得到 2^273 个不同的无序消息对。若生成的候选在余下九轮独立以 2^-16 的概率通过，预计需测试 2^144 个候选，低于 2^256 的摘要碰撞生日界。附件给出了有效的四轮碰撞，同一消息对的十二轮摘要不同，余下九轮的条件概率仍未证实。",
+     "scope": "design",
+     "affected": "ZC-DMC-1280-512",
+     "items": [
+      "forum:NVJUXBKSSV4OQU7AZCYH5TGLLUUHH4FR",
+      "ngcc:hash-31-4"
+     ]
+    },
+    {
+     "id": "hash-31-5",
+     "title": "六个轮常数的顺序与规范不一致",
+     "summary": "参考实现的两个共用置换头文件中，有六个轮常数的应用顺序与规范表 1.1 不一致，影响全部六个 ZC-DMC 实例。ngcc.dev 报告称，原实现的每个实例均通过全部 4,097 个 KAT_2_12 向量，仅将这六个常数改为表中顺序后，每个实例均无法复现任何一个向量。十二个常数仍各不相同，报告未发现安全后果。",
+     "scope": "implementation",
+     "affected": "全部六个 ZC-DMC 实例的参考实现及共用置换头文件",
+     "items": [
+      "ngcc:hash-31-5",
+      "ngcc-notes:hash-31-p1",
+      "cryptverify:cv-3a454cc74b"
+     ],
+     "match_notes": {
+      "cryptverify:cv-3a454cc74b": "两者都是：Table 1.1 的六个轮常量与参考实现的使用次序不同。"
+     }
+    },
+    {
+     "id": "cv-c4db88d580",
+     "title": "吸收和挤出：未定义字节序列与状态坐标的对应关系",
+     "summary": "- PDF 定义三维置换坐标、状态串 `X_r ∥ X_c`、后缀 `01`、填充 `1 ∥ 0^j ∥ 1` 和挤出时取前 `r′` 位，未给出状态串的位对应哪些 `(x,y,z)`，也未规定 C 接口的消息和摘要字节内位序。\n- 参考实现依 `y` 递增排列平面，各平面内依 `x` 递增排列 lane，每个 lane 的低字节在先；消息字节按最高位在先解释，非整字节消息只取末字节的有效高位，后缀和填充紧接其后。\n- 每次挤出复制状态偏移 0 的前 8 个字节，即 `(0,0)` lane 的小端字节序列；即使是空消息，填充位的注入及首个摘要分块也需要这套映射。",
+     "scope": "documentation",
+     "affected": "ZC-DMC-1280-512、ZC-DMC-1280-768、ZC-DMC-1280-1024、ZC-DMC-1536-512、ZC-DMC-1536-768、ZC-DMC-1536-1024",
+     "items": [
+      "cryptverify:cv-c4db88d580"
+     ]
+    }
+   ]
+  },
+  "ZC-EDMC": {
+   "findings": [
+    {
+     "id": "hash-32-1",
+     "title": "吸收变换的公式与算法定义不一致",
+     "summary": "规范主公式在容量前馈前后均使用最后六轮 h，构造文字和算法 3 则先用前六轮 g，再用 h。提交的参考实现和优化实现均采用主公式的组合方式，两种定义在零输入时已经产生不同结果。独立模型复现了所测实现输出，仅替换内层函数就使六个实例各自测试的 22 个摘要全部改变，报告指出这会影响互操作和分析对象。",
+     "scope": "documentation",
+     "affected": "全部六个 ZC-EDMC 实例及其参考和优化实现",
+     "items": [
+      "forum:6BKFT5FXW3PL3ZXWNQFTLEIQOJSXZTWK",
+      "ngcc:hash-32-1",
+      "ngcc-notes:hash-32-p1",
+      "paper:hash-32",
+      "cryptverify:cv-1ce150e859"
+     ],
+     "match_notes": {
+      "cryptverify:cv-1ce150e859": "两者都是：吸收映射的显示公式前后都用后六轮 h（代码如此），正文和 Algorithm 3 则先 g 后 h。"
+     }
+    },
+    {
+     "id": "hash-32-4",
+     "title": "六个轮常量的应用顺序与规范不同",
+     "summary": "ZC-1280 和 ZC-1536 的共享置换头文件中，第 5 至 7 轮及第 9 至 11 轮的常量各自相对规范表 1.1 循环错位。原实现的六个实例各自通过全部 4,097 个 KAT_2_12 向量，仅按表调整这六个常量的顺序后，各实例均无法复现任何一个向量。报告称十二个常量仍互不相同，且未发现安全后果。",
+     "scope": "implementation",
+     "affected": "全部六个 ZC-EDMC 实例的参考实现及共享置换头文件",
+     "items": [
+      "forum:6BKFT5FXW3PL3ZXWNQFTLEIQOJSXZTWK",
+      "ngcc:hash-32-4",
+      "ngcc-notes:hash-32-p2",
+      "cryptverify:cv-78a25a2151"
+     ],
+     "match_notes": {
+      "cryptverify:cv-78a25a2151": "两者都是：Table 1.1 的六个轮常量与参考实现的使用次序不同。"
+     }
+    },
+    {
+     "id": "forum-df793a42e6",
+     "title": "ZC-1536 置换的零和复杂度误算",
+     "summary": "ZC-EDMC 团队报告，ZC-1536 的 χ₃ 及其逆的代数次数均为 2，从中间状态分别正向和反向运行六轮所得映射的次数均至多为 64。团队据此给出基于 65 维仿射子空间的零和区分性质，估计成本为约 2^65 次置换求值。团队指出，这一结果没有建立 ZC-EDMC 的碰撞、原像或第二原像攻击。",
+     "scope": "documentation",
+     "affected": "ZC-1536 十二轮置换",
+     "items": [
+      "forum:T44ZF52XYINT3XA2ZICX4MQNWZ2FULIX"
+     ],
+     "response": "fix_proposed",
+     "response_note": "ZC-EDMC 团队指出原计算有误，并给出约 2^65 次置换求值的更正估计。",
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这是设计方对置换零和性质的复杂度估算有误，属于安全分析的内容。 CryptVerify 验证的是实现与规格的功能等价，不复核安全分析里的数值。"
+     }
+    },
+    {
+     "id": "hash-32-2",
+     "title": "ZC-1536 迭代差分的条件碰撞估计",
+     "summary": "论坛报告的 ZC-1536 迭代差分单轮权重为 32，适用于两种吸收组合的局部分析，原模型对 -512、-768 和 -1024 分别给出 7、11 和 12 轮的 2^224、2^352 和 2^384 条件估计。后续仿射消息修改为 -768 构造了合法前缀，强制满足前三轮并演示了两加两轮缩减碰撞；若余下九轮独立地以 2^-32 通过，预计需测试 2^288 个候选对，-1024 则仅在测试的链接状态上求得解。针对提交版 -768 重复使用末六轮的实现，后续证书验证了至少 2^415 个可达的三轮候选对，其独立采样器生成 2^288 个合格对的期望成本上界为 2^352 次提议。来源未报告全轮碰撞。",
+     "scope": "design",
+     "affected": "ZC-EDMC-1536-512、-768 和 -1024，三轮消息修改涉及 -768 和 -1024",
+     "items": [
+      "forum:4KRD3W3LRMJDQQNL7TYTBCW66P4UUWOY",
+      "ngcc:hash-32-2"
+     ],
+     "response": "confirmed",
+     "response_note": "据论坛报告，设计团队确认 ZC-1536 差分路径在所述假设下存在，而调整共享置换移位量的 v1.1 公告仅修订了 ZC-DM。"
+    },
+    {
+     "id": "forum-3777428914",
+     "title": "ZC-1280 全字差分的缩减轮估计",
+     "summary": "论坛报告称，ZC-1280 在一个 64 位字上取全 1 差分时存在单轮权重为 128 的迭代差分。在路径可满足、轮间独立和合法消息诱导的输入分布保持路径概率的假设下，-512、-768 和 -1024 分别得到 1、2 和 3 轮的理论碰撞成本估计 2^128、2^256 和 2^384。",
+     "scope": "design",
+     "affected": "ZC-EDMC-1280-512、-768 和 -1024",
+     "items": [
+      "forum:4KRD3W3LRMJDQQNL7TYTBCW66P4UUWOY"
+     ]
+    },
+    {
+     "id": "hash-32-3",
+     "title": "ZC-1280-512 稀疏差分的条件碰撞估计",
+     "summary": "报告针对提交的 ZC-EDMC-1280-512 实现给出仅涉及速率部分的八列稀疏差分，其均匀输入下的单轮通过概率为 2^-16。报告从零 IV 构造了合法前缀，并用仿射构造强制满足前三轮，得到 2^277 个不同的无序候选对，每对可用多项式开销生成。若剩余九轮各自以 2^-16 的条件概率通过，预计需测试 2^144 个候选，低于 2^256 的生日界。后九轮的概率未经证明，附件仅演示了两加两轮缩减碰撞，所示消息的十二轮摘要不同，分析也未覆盖规范中的另一种吸收组合。",
+     "scope": "design",
+     "affected": "提交的 ZC-EDMC-1280-512 实现",
+     "items": [
+      "forum:NVJUXBKSSV4OQU7AZCYH5TGLLUUHH4FR",
+      "ngcc:hash-32-3"
+     ]
+    },
+    {
+     "id": "cv-3f1f5fa4b4",
+     "title": "状态序列化：未规定速率与容量位串、置换坐标和摘要字节之间的映射",
+     "summary": "- PDF 给出状态坐标、lane 内 `z = 0` 的最低有效位含义，以及吸收和挤出所用的前缀、后缀，但未规定如何把这些线性位置映射到坐标和摘要字节。\n- 参考实现按递增 `y` 排列平面，在每个平面内按递增 `x` 排列 lane，lane 索引分别为 `4y+x` 和 `8y+x`，每个 lane 的低有效字节在前。\n- 位串在每个字节内从最高有效位读到最低有效位；吸收从同一布局的字节偏移零注入速率块，挤出也从偏移零复制字节。",
+     "scope": "documentation",
+     "affected": "ZC-EDMC-1280-512、ZC-EDMC-1280-768、ZC-EDMC-1280-1024、ZC-EDMC-1536-512、ZC-EDMC-1536-768、ZC-EDMC-1536-1024",
+     "items": [
+      "cryptverify:cv-3f1f5fa4b4"
+     ]
+    },
+    {
+     "id": "L4TQ2BUC4YRFEAHNWQLWUS2M7CFVVFWJ",
+     "title": "ZC 置换的缩减轮差分-线性与积分区分器",
+     "summary": "论坛发帖者报告了对提交的参考实现所做评估的两项结果，均针对取最后 r 轮的缩减轮置换。差分-线性分析给出 ZC-1280 的 5 轮和 ZC-1536 的 7 轮区分器，各在 262,144 对输入上用参考 C 实现实测，相关系数约为 0.022 和 0.019；另一项实验在两轮吸收的 ZC-EDMC-1280-512 摘要上直接测到 68.94% 的零奇偶比例，而全轮参考实现上同一统计量为 49.96%。积分分析给出两个置换的 7 轮正向区分器；对一类共 2^1489 个起始状态，ZC-1536 的 7 轮积分只需 2^17 个选择的内部输入，参考 C 实现的穷举求值在全部 1,536 个输出位上得到零异或。发帖者说明这些结果刻画的是缩减轮置换，是对讨论串中此前 12 轮零和性质的补充，没有声称对全轮 ZC-EDMC 的攻击。",
+     "scope": "design",
+     "affected": "ZC-1280、ZC-1536 置换（缩减轮）；ZC-EDMC-1280-512（两轮吸收的缩减版）",
+     "response": "none",
+     "response_note": "",
+     "items": [
+      "forum:L4TQ2BUC4YRFEAHNWQLWUS2M7CFVVFWJ"
+     ]
+    }
+   ]
+  },
+  "Thunder": {
+   "findings": [
+    {
+     "id": "hash-33-1",
+     "title": "参考版 XOF 的逐位分支泄露时序",
+     "summary": "参考版 Thunder-XOF-256、-384 和 -512 的 `copy_bits_msb` 按输出位取值分支，当 XOF 输出用作密钥材料时，该分支依赖秘密数据。报告在所测 Clang 构建和 GCC `-O0` 构建中观察到该分支，GCC `-O2` 构建未受影响。对参考版 Thunder-XOF-256 的本地测量显示，运行时间与输出块的汉明重量相关。报告指出，能观察分支方向即可看到各输出位，但未演示输出恢复。",
+     "scope": "side-channel",
+     "affected": "x86 和 ARM 参考版 Thunder-XOF-256、-384、-512，使用所测 Clang 配置或 GCC -O0 构建",
+     "items": [
+      "forum:7X4B7OYKSJLRGQCNSH6QWJ4PXGAPMKT2",
+      "forum:DH2EXXECKGKQP6CHRYU5NJV776TPFVLM",
+      "ngcc:hash-33-1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "团队称已将条件式位赋值改为算术赋值，并建议部署时使用可用的优化版或修订后的参考版。"
+    },
+    {
+     "id": "hash-33-2",
+     "title": "固定输出实现忽略请求的摘要长度",
+     "summary": "Thunder-512、Thunder-768 和 Thunder-1024 的固定输出实现忽略 `CryptHash` 的 `digest_len_bits` 参数，返回成功并分别写入完整的 64、96 或 128 字节摘要。调用方若按较短的请求长度分配缓冲区，写入将越界。ngcc.dev 在 17 个可编译实现中验证了短长度请求仍会写入完整摘要，论坛也报告通过哨兵检查和 AddressSanitizer 确认越界写入。论坛还报告，较长请求会成功返回并留下未写入的尾部空间。",
+     "scope": "implementation",
+     "affected": "x86 和 ARM 的 Thunder-512、Thunder-768、Thunder-1024 参考版、优化版及附加实现",
+     "items": [
+      "forum:EUPFONLIJ4JNGA2CWTHK4BMXRBKXMMTD",
+      "forum:7X4B7OYKSJLRGQCNSH6QWJ4PXGAPMKT2",
+      "forum:DH2EXXECKGKQP6CHRYU5NJV776TPFVLM",
+      "ngcc:hash-33-2",
+      "ngcc-notes:hash-33-p1"
+     ],
+     "response": "fix_proposed",
+     "response_note": "团队称已为全部 18 个固定输出实现添加入口检查，长度不匹配时会在读取消息或写入输出前返回 -1。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证调用者传入其他长度时的行为。"
+     }
+    },
+    {
+     "id": "forum-f03077b5fa",
+     "title": "XOF 未拒绝负输出长度",
+     "summary": "Thunder-XOF-256、-384 和 -512 的 `CryptHash` 未拒绝负的 `digest_len_bits`，将其转换为无符号长度后可能导致越界写入和崩溃。论坛报告在隔离环境的新进程中复现了两条崩溃路径，并使用 AddressSanitizer 确认了其中一条路径的堆缓冲区越界写入。论坛称，合法长度调用和随附的已知答案测试均通过。",
+     "scope": "implementation",
+     "affected": "x86 和 ARM 的 Thunder-XOF-256、-384、-512",
+     "items": [
+      "forum:EUPFONLIJ4JNGA2CWTHK4BMXRBKXMMTD",
+      "forum:7X4B7OYKSJLRGQCNSH6QWJ4PXGAPMKT2",
+      "forum:DH2EXXECKGKQP6CHRYU5NJV776TPFVLM"
+     ],
+     "response": "fix_proposed",
+     "response_note": "团队称全部六个 XOF 实现现已在入口拒绝负的 `digest_len_bits`，检查在转换为无符号长度之前完成。",
+     "missed": {
+      "kind": "constraint",
+      "reason": "XOF 实例的证明取固定的输出长度，没有验证负的 digest_len_bits。"
+     }
+    },
+    {
+     "id": "cv-deed20bd24",
+     "title": "消息输入编码：设计文档未定义字节内位序及末字节的有效位",
+     "summary": "- PDF 定义了消息位串的分块、块内 64 位字的排列、向状态 lane 的映射以及填充，但未定义如何从外部输入字节取得消息位串。\n- 参考实现先读取每个字节的高位；当 `msg_len_bits` 不是 8 的倍数时，末字节仅保留指定数量的高位，余下低位不属于消息，填充位 `1` 紧随最后一个有效位。\n- 六个变体的单比特 KAT 都使用 `Msg_Len = 1` 和 `Msg = 80`，按该编码取 `0x80` 的最高有效位作为消息。",
+     "scope": "documentation",
+     "affected": "Thunder-512、Thunder-768、Thunder-1024、Thunder-XOF-256、Thunder-XOF-384、Thunder-XOF-512",
+     "items": [
+      "cryptverify:cv-deed20bd24"
+     ]
+    },
+    {
+     "id": "hash-33-m1",
+     "title": "Thunder-1024 的定理适用条件不覆盖所声称的原像端点",
+     "summary": "Thunder-1024 的定理适用条件不覆盖声称的原像端点，另一个显示界在端点大于 1。\n\n适用范围与条件：第二定理的源审查未完整，结论按显示的固定公式有条件成立；无全哈希攻击。",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-33"
+     ]
+    },
+    {
+     "id": "hash-33-p2",
+     "title": "Table 6 的 IV 常量没有给出推导规则",
+     "summary": "规范没有给出 Table 6 中 IV 的推导规则，这些值也不是由同一团队的 Dragon 所声明的 SM3 计数器规则生成的。ngcc.dev 称之为透明度上的空白，不是攻击。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-33-p2"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "规格直接取 Table 6 的 IV 数值，代码用的也是这些值，两者一致。 CryptVerify 不核对常量的来源或推导规则是否给出。"
+     }
+    }
+   ]
+  },
+  "WChain": {
+   "findings": [
+    {
+     "id": "forum-a19b14a042",
+     "title": "消息扩展存在不变子空间及短周期注入序列",
+     "summary": "ISCAS指出WChain消息扩展中存在不变子空间U（每个64比特字A[i]取全0或全1），移位函数D、S盒层S和MEF都保持U不变。若种子状态位于U中，后续状态及轮消息注入块都留在U中。对Version I的18比特表示做穷举搜索，发现部分种子产生短周期序列：周期1一组、周期3一组、周期6共450组、周期9共9组、周期12共414组。Version II只需两半分别满足同样条件。报告者认为这削弱了消息扩展的保护，可能为后续攻击留下隐患，但没有给出具体攻击。",
+     "scope": "design",
+     "affected": "WChain Version I 与 Version II（消息扩展）",
+     "items": [
+      "forum:GGMVEJSDPAYLZEU4KDGV47XE4JJFCAR6",
+      "forum:VSDOKYU2MSRVWF7QGGUOLNPLQY3QBCFX"
+     ],
+     "response": "disputed",
+     "response_note": "设计团队承认该子空间在消息扩展递推下不变，也承认部分种子产生短周期注入序列，但指出压缩函数轮变换中的轮常数会破坏这种不变性，因此该结构本身不构成对压缩函数或完整哈希函数的攻击。"
+    },
+    {
+     "id": "hash-34-1",
+     "title": "四块重置前缀导致低于要求级别的第二原像",
+     "summary": "WChain的FChain模式使用CF(V,B)=P_B(V)⊕V、两步反馈、XOR校验和、无长度字段的填充和全零初始状态。若块X、Y满足P_X(0)=P_Y^{-1}(0)，则前缀X‖Y‖Y‖X会让两个链接寄存器都回到零，且不改变校验和，于是对任意消息M都有Hash(X‖Y‖Y‖X‖M)=Hash(M)。用中间相遇法寻找(X,Y)约需2^(b/2)次调用，且一对可用于所有目标。报告者估计V1约2^292、V2约2^580，低于要求的2^512和2^1024第二原像级别。该恒等式可由模式直接推出，但全尺寸代价依赖生日式行为的假设；报告者只做了全尺寸压缩函数恒等式检验和缩减宽度实验，没有算出全尺寸配对或第二原像，因此ngcc.dev将其标为Probable。",
+     "scope": "design",
+     "affected": "WChain-V1-512、WChain-V2-1024",
+     "items": [
+      "forum:VGEPD4W2SY3QKSBGYKAGDMLSBXU5UEVR",
+      "forum:XTTKQT2PU5TFQKX6CGJZYGLW6UKJVAOT",
+      "forum:YGT2ZGYGV6B4INPM6XWXUC7K6ZHPV6IY",
+      "forum:U3SDVIBM774YMSHDSPA4LAKNRXGK7CVF",
+      "ngcc:hash-34-1"
+     ]
+    },
+    {
+     "id": "hash-34-2",
+     "title": "短消息校验和抵消破坏长度扩展论证",
+     "summary": "对短于一个块的消息m，记其填充块为p，则Hash(m)=Trunc(CF(CF(0,p),p))。对m'=p‖m，填充后为p‖p，校验和为零，因此Hash(m')=Trunc(CF(H,0))，其中H是m的完整最终状态。摘要只隐藏H的64比特（V1）或128比特（V2），穷举这些比特需2^64或2^128次离线压缩函数计算，可得到一个包含第二个摘要的候选集，这与规范§5.1.1的长度扩展论证相矛盾。论坛帖还据此给出了不可区分性意义下的区分器；ngcc.dev则指出这只是受限的短消息关系，并非任意消息的长度扩展伪造，WChain也没有声称不可区分性，且没有违反碰撞或原像目标。ngcc.dev将其标为Confirmed。",
+     "scope": "design",
+     "affected": "WChain-V1-512、WChain-V2-1024",
+     "items": [
+      "forum:K4VVZ3FDHGSZ7O7BGEC3ONLT7TYVJX44",
+      "ngcc:hash-34-2"
+     ]
+    },
+    {
+     "id": "hash-34-m1",
+     "title": "非字节对齐输入的取位规则不唯一",
+     "summary": "WChain 非字节对齐输入提取规则不唯一，同一 API 调用可产生不同完整摘要。\n\n适用范围与条件：限规范接口；",
+     "scope": "design",
+     "affected": "",
+     "items": [
+      "paper:hash-34",
+      "cryptverify:cv-a30b0877b2"
+     ],
+     "match_notes": {
+      "cryptverify:cv-a30b0877b2": "两者都是：消息长度不是整字节时，接口如何取末尾的消息位，规范没有规定。"
+     }
+    },
+    {
+     "id": "hash-34-p1",
+     "title": "规范没有给出原像和第二原像的安全声明",
+     "summary": "§5.1 只推导了通用的碰撞数字（摘要 2^{h/2}、内部 2^{b/2}）和几种结构性攻击的代价估计，Table 1 完全没有安全级别一栏，哈希的原像与第二原像安全性没有明确声明。另外 λ = b − h 只有 64 位（V1）/ 128 位（V2），摘要与完整链值之间的余量很薄。",
+     "scope": "documentation",
+     "affected": "",
+     "items": [
+      "ngcc-notes:hash-34-p1"
+     ],
+     "missed": {
+      "kind": "doc_text",
+      "reason": "这是文档缺少安全声明，与算法定义和实现无关，不在功能等价验证的范围内。"
+     }
+    }
+   ]
+  },
+  "Wish": {
+   "findings": [
+    {
+     "id": "hash-35-6",
+     "title": "算法 2 的末块域分离常量有误",
+     "summary": "Wish512 和 Wish1024 的算法 2 将末块域分离常量写为 1^c，第 3.4 节及所有提交实现使用 0^(c−1)1。论坛报告，两种常量在每种输出长度的 28 个已知答案测试中均产生不同摘要，ngcc.dev 也用 Wish512 的空消息验证了差异。按算法 2 实现会与提交代码不兼容，来源未发现安全后果。",
+     "scope": "documentation",
+     "affected": "Wish512 和 Wish1024 规范中的算法 2",
+     "items": [
+      "forum:VA2CTWXUPQYPBXJAGAR3B47ZTDB6CH6G",
+      "forum:3IBBQC3AKG4RRSHAFCODLYIQPDTGNF2B",
+      "ngcc:hash-35-6",
+      "ngcc-notes:hash-35-p3",
+      "paper:hash-35"
+     ],
+     "response": "fix_proposed",
+     "response_note": "Wish 团队确认算法 2 存在笔误，指出末块标记应为 0^(c−1)1，并表示将在后续版本中更正。",
+     "missed": {
+      "kind": "absorbed",
+      "reason": "CryptVerify 的规格用的是 §3.4 的 0^(c−1)1（与实现一致）并通过了 KAT 门；Algorithm 2 里写成 1^c 的那一处没有被记成发现（ CryptVerify 记了的是 tweak 字节序那一处）。"
+     }
+    },
+    {
+     "id": "hash-35-1",
+     "title": "S-box 查表与域乘法泄露侧信道信息",
+     "summary": "Wish512 和 Wish1024 的参考实现用秘密状态索引 S-box，GF_Mul 的循环次数和分支也取决于秘密数据。ngcc.dev 确认存在缓存访问和控制流泄漏，LK-PQC-Hunter 在论坛中报告用 ctgrind 同样观察到 S-box 查表。来源未声称实现了完整的原像恢复。",
+     "scope": "side-channel",
+     "affected": "Wish512 和 Wish1024 参考实现",
+     "items": [
+      "forum:3ML3M6J66GFEZSKRHVY2S4C2J3X23S7K",
+      "ngcc:hash-35-1"
+     ]
+    },
+    {
+     "id": "hash-35-2",
+     "title": "参考实现处理非官方摘要长度时堆越界",
+     "summary": "Wish512 和 Wish1024 的参考实现未在 CryptHash 中校验 digest_len_bits，Wish_hash 据此计算内部缓冲区大小。非官方长度可导致堆越界读写、除零或异常终止，官方长度不受影响。ngcc.dev 和论坛均报告用 AddressSanitizer 复现了堆越界，来源未展示控制流劫持。",
+     "scope": "implementation",
+     "affected": "Wish512 和 Wish1024 参考实现",
+     "items": [
+      "forum:3ML3M6J66GFEZSKRHVY2S4C2J3X23S7K",
+      "ngcc:hash-35-2",
+      "ngcc-notes:hash-35-p2"
+     ],
+     "missed": {
+      "kind": "constraint",
+      "reason": "CryptVerify 的证明把 digest_len_bits 固定为该实例的官方摘要长度，没有验证非官方的摘要长度。"
+     }
+    },
+    {
+     "id": "hash-35-3",
+     "title": "优化实现忽略请求的摘要长度",
+     "summary": "Wish512 和 Wish1024 的优化版及附加版 CryptHash 忽略 digest_len_bits，始终写入固定长度的摘要并返回成功。按较短请求分配的输出缓冲区会被越界写入，按较长请求分配的缓冲区则有尾部字节未写入。ngcc.dev 在四个 x86 构建中确认了固定长度写入，论坛以哨兵字节和 AddressSanitizer 验证了越界，ARM 包装函数的相同行为有源码支持。",
+     "scope": "implementation",
+     "affected": "Wish512 和 Wish1024 的 x86 性能优化版、资源优化版及 ARM 对应版本",
+     "items": [
+      "forum:3ML3M6J66GFEZSKRHVY2S4C2J3X23S7K",
+      "ngcc:hash-35-3"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是优化版和附加版实现的行为， CryptVerify 只验证参考实现。"
+     }
+    },
+    {
+     "id": "hash-35-4",
+     "title": "x86 SSE 对齐加载导致合法调用崩溃",
+     "summary": "Wish512 和 Wish1024 的四个 x86 优化实现使用要求 16 字节对齐的 _mm_load_si128，但调用者的消息缓冲区和栈上的 padded_block 都没有这一对齐保证。用随附 Makefile 的 SSE 选项构建时，资源优化版可在处理短消息时崩溃，即使调用者缓冲区已对齐，性能优化版则会在读取未对齐的完整消息块时崩溃。论坛用 GCC 复现了两类故障，ngcc.dev 也记录了 Clang 构建在未对齐消息上崩溃。",
+     "scope": "implementation",
+     "affected": "按随附 Makefile 构建的 Wish512 和 Wish1024 x86 性能优化版及资源优化版",
+     "items": [
+      "forum:3JLPLVQZRQWTWUOYIEKX73LE5OVHXMGE",
+      "ngcc:hash-35-4"
+     ],
+     "missed": {
+      "kind": "unverified",
+      "reason": "这是 x86 优化实现的 SSE 对齐加载问题， CryptVerify 只验证参考实现。"
+     }
+    },
+    {
+     "id": "hash-35-5",
+     "title": "块索引 tweak 的字节序与规范不符",
+     "summary": "Wish512 和 Wish1024 的规范要求以大端序编码块索引，参考实现使用小端序，优化实现复现相同的已知答案测试向量。ngcc.dev 报告，参考实现原样通过全部 4,097 个 KAT_2_12 向量，仅改用大端序后，两种实例的单块向量仍匹配，多块向量全部不匹配。该差异影响互操作性，来源未发现安全后果。",
+     "scope": "documentation",
+     "affected": "Wish512 和 Wish1024 的规范、参考实现及复现相同 KAT 的优化实现",
+     "items": [
+      "ngcc:hash-35-5",
+      "ngcc-notes:hash-35-p1",
+      "cryptverify:cv-11526e992b"
+     ],
+     "match_notes": {
+      "cryptverify:cv-11526e992b": "两者都是：规范要求块序号按 64 位大端写入 tweak，参考实现按小端写入。"
+     }
+    }
+   ]
+  }
+ },
+ "reviewed_at": "2026-12-04T07:00:29Z"
+}

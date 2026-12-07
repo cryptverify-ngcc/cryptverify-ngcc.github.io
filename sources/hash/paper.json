@@ -1,0 +1,1163 @@
+{
+ "source": "paper",
+ "family": "hash",
+ "updated_at": "2026-12-04T06:59:19Z",
+ "items": [
+  {
+   "candidate": "AFS-TrEDM",
+   "id": "hash-01",
+   "title": "AFS-TrEDM 非字节对齐 framing 有消息相关分支，机器码保留；可用局部掩码消除。",
+   "summary": "AFS-TrEDM 非字节对齐 framing 有消息相关分支，机器码保留；可用局部掩码消除。",
+   "scope": "side-channel",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-01_AFS-TrEDM/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "AFS-TrEDM 非字节对齐 framing 有消息相关分支，机器码保留；可用局部掩码消除。"
+    ],
+    [
+     "适用范围与条件",
+     "原 Medium；没有实测信道/提取，按当前局部修复规则改为 Low。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "侧信道"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-01_AFS-TrEDM/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-01_AFS-TrEDM"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "AXIS",
+   "id": "hash-02",
+   "title": "AXIS 摘要位到字节映射不唯一，三个配置已有同输入不同输出见证。",
+   "summary": "AXIS 摘要位到字节映射不唯一，三个配置已有同输入不同输出见证。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-02_AXIS/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "AXIS 摘要位到字节映射不唯一，三个配置已有同输入不同输出见证。"
+    ],
+    [
+     "适用范围与条件",
+     "仅已审节点，非碰撞或原像攻击。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-02_AXIS/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-02_AXIS"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "C Hash",
+   "id": "hash-03",
+   "title": "C-Hash 消息长度端点的填充域接口不一致。",
+   "summary": "C-Hash 消息长度端点的填充域接口不一致。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-03_C-Hash/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "C-Hash 消息长度端点的填充域接口不一致。"
+    ],
+    [
+     "适用范围与条件",
+     "窄正确性/可用性缺陷。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-03_C-Hash/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-03_C-Hash"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "CHAMP",
+   "id": "hash-04",
+   "title": "CHAMP 原完整哈希存在显式碰撞见证。",
+   "summary": "CHAMP 原完整哈希存在显式碰撞见证。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-04_CHAMP/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "CHAMP 原完整哈希存在显式碰撞见证。"
+    ],
+    [
+     "适用范围与条件",
+     "按已记录完整轮数与原配置评价。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-04_CHAMP/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-04_CHAMP"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "uHash",
+   "id": "hash-05",
+   "title": "uHash-512 在论文经典理想密码模型内，指定合法超长消息的第二原像可用至多 2^464 调用完成。",
+   "summary": "uHash-512 在论文经典理想密码模型内，指定合法超长消息的第二原像可用至多 2^464 调用完成。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-05_uHash/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "uHash-512 在论文经典理想密码模型内，指定合法超长消息的第二原像可用至多 2^464 调用完成。"
+    ],
+    [
+     "适用范围与条件",
+     "模型内已证明、非实际执行；内存 O(2^264) 个 512 位状态。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-05_uHash/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-05_uHash"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Cuishen",
+   "id": "hash-06",
+   "title": "Cuishen 大量合法长度少规定一个 1024 位解析块，所有配置依赖未规范化补充规则。",
+   "summary": "Cuishen 大量合法长度少规定一个 1024 位解析块，所有配置依赖未规范化补充规则。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-06_Cuishen/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Cuishen 大量合法长度少规定一个 1024 位解析块，所有配置依赖未规范化补充规则。"
+    ],
+    [
+     "适用范围与条件",
+     "实质规范缺口；实现采用统一修补，未证明原构建互相失配或密码学破坏。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-06_Cuishen/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-06_Cuishen"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Dragon",
+   "id": "hash-07",
+   "title": "Dragon 的候选特定第二原像安全证明存在缺口。",
+   "summary": "Dragon 的候选特定第二原像安全证明存在缺口。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-07_Dragon-Hash-Family/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Dragon 的候选特定第二原像安全证明存在缺口。"
+    ],
+    [
+     "适用范围与条件",
+     "未证明完整第二原像攻击。"
+    ],
+    [
+     "证据状态",
+     "证明缺口"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-07_Dragon-Hash-Family/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-07_Dragon-Hash-Family"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Duet",
+   "id": "hash-08",
+   "title": "Duet 公共接口未规定非固定输出长度的接受、拒绝及实例选择规则。",
+   "summary": "Duet 公共接口未规定非固定输出长度的接受、拒绝及实例选择规则。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-08_Duet/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Duet 公共接口未规定非固定输出长度的接受、拒绝及实例选择规则。"
+    ],
+    [
+     "适用范围与条件",
+     "局限 API 合同；固定配置密码学安全未被破坏。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-08_Duet/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-08_Duet"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Eijen",
+   "id": "hash-09",
+   "title": "Eijen 原 finalization 与 abc 向量在多个配置相差一位。",
+   "summary": "Eijen 原 finalization 与 abc 向量在多个配置相差一位。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-09_Eijen/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Eijen 原 finalization 与 abc 向量在多个配置相差一位。"
+    ],
+    [
+     "适用范围与条件",
+     "泛化的短消息枚举不是任意完整摘要空间原像攻击，不用于 Critical。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-09_Eijen/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-09_Eijen"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "FEILIAN",
+   "id": "hash-10",
+   "title": "FEILIAN 的规范/源码常数和 KAT 不一致，导致有限互操作差异。",
+   "summary": "FEILIAN 的规范/源码常数和 KAT 不一致，导致有限互操作差异。",
+   "scope": "implementation",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-10_FEILIAN/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "FEILIAN 的规范/源码常数和 KAT 不一致，导致有限互操作差异。"
+    ],
+    [
+     "适用范围与条件",
+     "按原报告支持范围评价。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "实现"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-10_FEILIAN/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-10_FEILIAN"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Garnet",
+   "id": "hash-11",
+   "title": "Garnet 初始化长度约定不同导致互操作差异。",
+   "summary": "Garnet 初始化长度约定不同导致互操作差异。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-11_Garnet/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Garnet 初始化长度约定不同导致互操作差异。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-11_Garnet/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-11_Garnet"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "JuziHash",
+   "id": "hash-13",
+   "title": "JuziHash-1024 最大合法消息在理想置换模型下有 O(2^970) 第二原像路线，内存 O(2^512)。",
+   "summary": "JuziHash-1024 最大合法消息在理想置换模型下有 O(2^970) 第二原像路线，内存 O(2^512)。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-13_JuziHash/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "JuziHash-1024 最大合法消息在理想置换模型下有 O(2^970) 第二原像路线，内存 O(2^512)。"
+    ],
+    [
+     "适用范围与条件",
+     "具体置换与所需概率桥仍有限制，候选待审；另有确定 Low 规范互操作见证。"
+    ],
+    [
+     "证据状态",
+     "线索"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-13_JuziHash/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-13_JuziHash"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Laurus",
+   "id": "hash-14",
+   "title": "Laurus 某同消息跨配置摘要相同及一处矩阵说明反向。",
+   "summary": "Laurus 某同消息跨配置摘要相同及一处矩阵说明反向。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-14_Laurus/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Laurus 某同消息跨配置摘要相同及一处矩阵说明反向。"
+    ],
+    [
+     "适用范围与条件",
+     "未证实同配置碰撞或正式联合安全要求；无低于目标算法。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-14_Laurus/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-14_Laurus"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Litchi",
+   "id": "hash-15",
+   "title": "Litchi 有非构造性碰撞存在证明和条件容量合并路线。",
+   "summary": "Litchi 有非构造性碰撞存在证明和条件容量合并路线。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-15_Litchi/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Litchi 有非构造性碰撞存在证明和条件容量合并路线。"
+    ],
+    [
+     "适用范围与条件",
+     "鸽巢原理本身不提供高效碰撞，未形成有效安全级别破坏。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-15_Litchi/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-15_Litchi"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "LLH",
+   "id": "hash-16",
+   "title": "LLH 的 IV 端序未统一，出现互操作差异。",
+   "summary": "LLH 的 IV 端序未统一，出现互操作差异。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-16_LLH/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "LLH 的 IV 端序未统一，出现互操作差异。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-16_LLH/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-16_LLH"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "MasterCube",
+   "id": "hash-17",
+   "title": "MasterCube 声称的逆变换不成立，安全论证前提有误。",
+   "summary": "MasterCube 声称的逆变换不成立，安全论证前提有误。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-17_MasterCube/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "MasterCube 声称的逆变换不成立，安全论证前提有误。"
+    ],
+    [
+     "适用范围与条件",
+     "完整哈希后果仍未解决。"
+    ],
+    [
+     "证据状态",
+     "证明缺口"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-17_MasterCube/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-17_MasterCube"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Megascon",
+   "id": "hash-18",
+   "title": "从提交 Listing 3 编译的 Megascon AVX512 完整实现存在碰撞。",
+   "summary": "从提交 Listing 3 编译的 Megascon AVX512 完整实现存在碰撞。",
+   "scope": "implementation",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-18_MEGASCON/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "从提交 Listing 3 编译的 Megascon AVX512 完整实现存在碰撞。"
+    ],
+    [
+     "适用范围与条件",
+     "结论限相应提交实现，不外推修复版本。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "实现"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-18_MEGASCON/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-18_MEGASCON"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "MoFang",
+   "id": "hash-19",
+   "title": "MoFang 在布尔方程 S-box 及原始首半块 whitening 解释下存在零搜索完整哈希碰撞。",
+   "summary": "MoFang 在布尔方程 S-box 及原始首半块 whitening 解释下存在零搜索完整哈希碰撞。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-19_MoFang-Hash-Function/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "MoFang 在布尔方程 S-box 及原始首半块 whitening 解释下存在零搜索完整哈希碰撞。"
+    ],
+    [
+     "适用范围与条件",
+     "Algorithm 1 类型错误使该解释未唯一确定；"
+    ],
+    [
+     "证据状态",
+     "线索"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-19_MoFang-Hash-Function/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-19_MoFang-Hash-Function"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Mozi",
+   "id": "hash-20",
+   "title": "MOZI 形式 MixColumn 与字面 MUL 是不同映射。",
+   "summary": "MOZI 形式 MixColumn 与字面 MUL 是不同映射。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-20_MOZI/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "MOZI 形式 MixColumn 与字面 MUL 是不同映射。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-20_MOZI/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-20_MOZI"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Neulaser",
+   "id": "hash-21",
+   "title": "Neulaser 所提交完整参考实现的各固定输出配置存在碰撞。",
+   "summary": "Neulaser 所提交完整参考实现的各固定输出配置存在碰撞。",
+   "scope": "implementation",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-21_Neulaser/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Neulaser 所提交完整参考实现的各固定输出配置存在碰撞。"
+    ],
+    [
+     "适用范围与条件",
+     "限原实现及已有见证，不推广到修复构造。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "实现"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-21_Neulaser/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-21_Neulaser"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "QuantaSylva",
+   "id": "hash-24",
+   "title": "QSH 的候选公共置换结构使所用随机置换论证前提失效。",
+   "summary": "QSH 的候选公共置换结构使所用随机置换论证前提失效。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-24_QuantaSylva-Hash-QSH/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "QSH 的候选公共置换结构使所用随机置换论证前提失效。"
+    ],
+    [
+     "适用范围与条件",
+     "无完整哈希碰撞/原像证据。"
+    ],
+    [
+     "证据状态",
+     "证明缺口"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-24_QuantaSylva-Hash-QSH/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-24_QuantaSylva-Hash-QSH"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "TaiChi",
+   "id": "hash-25",
+   "title": "TaiChi 分配失败时返回成功，违反 API 合同。",
+   "summary": "TaiChi 分配失败时返回成功，违反 API 合同。",
+   "scope": "implementation",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-25_TaiChi/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "TaiChi 分配失败时返回成功，违反 API 合同。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "实现"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-25_TaiChi/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-25_TaiChi"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "CHIME",
+   "id": "hash-26",
+   "title": "CHIME-512 已审节点给出合法 1984 位消息族的 2^66 次哈希碰撞上界，成功率超过 0.9996。",
+   "summary": "CHIME-512 已审节点给出合法 1984 位消息族的 2^66 次哈希碰撞上界，成功率超过 0.9996。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-26_The-Hash-Function-CHIME/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "CHIME-512 已审节点给出合法 1984 位消息族的 2^66 次哈希碰撞上界，成功率超过 0.9996。"
+    ],
+    [
+     "适用范围与条件",
+     "未做该规模枚举。另有确定 Low 字节映射缺陷。"
+    ],
+    [
+     "证据状态",
+     "很可能"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-26_The-Hash-Function-CHIME/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-26_The-Hash-Function-CHIME"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Vedak",
+   "id": "hash-27",
+   "title": "Vedak 位到字节映射未唯一指定。",
+   "summary": "Vedak 位到字节映射未唯一指定。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-27_Vedak/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Vedak 位到字节映射未唯一指定。"
+    ],
+    [
+     "适用范围与条件",
+     "窄接口互操作缺陷。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-27_Vedak/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-27_Vedak"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "XRH-1",
+   "id": "hash-28",
+   "title": "XRH1 缺失轮常数，已有可执行的分歧见证。",
+   "summary": "XRH1 缺失轮常数，已有可执行的分歧见证。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-28_The-XRH-1-Hash-Function/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "XRH1 缺失轮常数，已有可执行的分歧见证。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-28_The-XRH-1-Hash-Function/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-28_The-XRH-1-Hash-Function"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "XRH-2",
+   "id": "hash-29",
+   "title": "XRH2 的 pi 位序约定不唯一。",
+   "summary": "XRH2 的 pi 位序约定不唯一。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-29_The-XRH-2-Hash-Function/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "XRH2 的 pi 位序约定不唯一。"
+    ],
+    [
+     "适用范围与条件",
+     "窄互操作缺陷。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-29_The-XRH-2-Hash-Function/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-29_The-XRH-2-Hash-Function"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "ZC-DM",
+   "id": "hash-30",
+   "title": "ZC-DM 状态序列化未唯一指定。",
+   "summary": "ZC-DM 状态序列化未唯一指定。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-30_ZC-DM/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "ZC-DM 状态序列化未唯一指定。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-30_ZC-DM/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-30_ZC-DM"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "ZC-DMC",
+   "id": "hash-31",
+   "title": "ZC-DMC 有 2^65 元素的完整公开置换零和定理。",
+   "summary": "ZC-DMC 有 2^65 元素的完整公开置换零和定理。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-31_The-ZC-DMC-Hash-Function/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "ZC-DMC 有 2^65 元素的完整公开置换零和定理。"
+    ],
+    [
+     "适用范围与条件",
+     "原报告 Low；"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-31_The-ZC-DMC-Hash-Function/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-31_The-ZC-DMC-Hash-Function"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "ZC-EDMC",
+   "id": "hash-32",
+   "title": "ZC-EDMC 两条显式吸收公式在给定序列化下产生不同空消息摘要。",
+   "summary": "ZC-EDMC 两条显式吸收公式在给定序列化下产生不同空消息摘要。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-32_ZC-EDMC/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "ZC-EDMC 两条显式吸收公式在给定序列化下产生不同空消息摘要。"
+    ],
+    [
+     "适用范围与条件",
+     "若单个 h(h) 式视为笔误则仅 Info；候选返修，尚无唯一规范优先级裁定。"
+    ],
+    [
+     "证据状态",
+     "线索"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-32_ZC-EDMC/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-32_ZC-EDMC"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Thunder",
+   "id": "hash-33",
+   "title": "Thunder-1024 的定理适用条件不覆盖声称的原像端点，另一个显示界在端点大于 1。",
+   "summary": "Thunder-1024 的定理适用条件不覆盖声称的原像端点，另一个显示界在端点大于 1。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-33_Thunder-Hash-Family/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Thunder-1024 的定理适用条件不覆盖声称的原像端点，另一个显示界在端点大于 1。"
+    ],
+    [
+     "适用范围与条件",
+     "第二定理的源审查未完整，结论按显示的固定公式有条件成立；无全哈希攻击。"
+    ],
+    [
+     "证据状态",
+     "证明缺口"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-33_Thunder-Hash-Family/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-33_Thunder-Hash-Family"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "WChain",
+   "id": "hash-34",
+   "title": "WChain 非字节对齐输入提取规则不唯一，同一 API 调用可产生不同完整摘要。",
+   "summary": "WChain 非字节对齐输入提取规则不唯一，同一 API 调用可产生不同完整摘要。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-34_WChain-Hash-Function/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "WChain 非字节对齐输入提取规则不唯一，同一 API 调用可产生不同完整摘要。"
+    ],
+    [
+     "适用范围与条件",
+     "限规范接口；"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-34_WChain-Hash-Function/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-34_WChain-Hash-Function"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  },
+  {
+   "candidate": "Wish",
+   "id": "hash-35",
+   "title": "Wish 空消息最终常数约定不一致。",
+   "summary": "Wish 空消息最终常数约定不一致。",
+   "scope": "design",
+   "url": "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-35_Wish/result.pdf",
+   "facts": [
+    [
+     "结论",
+     "Wish 空消息最终常数约定不一致。"
+    ],
+    [
+     "证据状态",
+     "已确认"
+    ],
+    [
+     "层面",
+     "设计"
+    ]
+   ],
+   "links": [
+    [
+     "result.pdf",
+     "https://github.com/MechMath/NGCC-results/blob/main/hash-function/hash-35_Wish/result.pdf"
+    ],
+    [
+     "结果目录",
+     "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-35_Wish"
+    ]
+   ],
+   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+  }
+ ]
+}
