@@ -106,7 +106,6 @@ code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);padding:1
 .source-row{display:grid;grid-template-columns:230px 1fr auto;gap:6px 22px;align-items:start;padding:14px 20px;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
 .source-row.cv{border-color:var(--first-fill);background:linear-gradient(90deg,var(--first-bg),var(--surface) 40%)}
-.source-row.part{margin-left:28px}
 .source-row .who{display:flex;flex-direction:column;gap:4px}
 .source-row .who b{font-size:15px}
 .role{align-self:flex-start;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
@@ -276,7 +275,6 @@ details.other .group > p{margin-bottom:6px;color:var(--muted);font-size:12.5px}
   .class-card .count{font-size:38px}
   .source-row{grid-template-columns:1fr}
   .source-row .when{text-align:left}
-  .source-row.part{margin-left:14px}
   .toolbar{position:static}
   .finding-row{grid-template-columns:minmax(0,1fr) 16px;padding:11px 14px}
   .finding-row .clsbox{grid-column:1}

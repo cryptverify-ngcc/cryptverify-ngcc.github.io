@@ -159,18 +159,22 @@ function renderSources() {
   const findings = all();
   const verified = data.candidates.filter((row) => row.cryptverify).length;
   const done = data.candidates.filter((row) => row.cryptverify?.status === 'done').length;
-  $('source-list').replaceChildren(...data.sources.map((source) => {
+  // A source that is part of another (ngcc-harness's pseudocode.md, of ngcc.dev) is not listed on its own: what it
+  // says, links to and counts goes into the source it belongs to.
+  $('source-list').replaceChildren(...data.sources.filter((source) => !source.part_of).map((source) => {
     const cv = source.role === 'cryptverify';
-    const found = findings.filter((finding) => finding.items.some((item) => item.source === source.id)).length;
-    return el('div', {class: `source-row${cv ? ' cv' : ''}${source.part_of ? ' part' : ''}`},
-      el('div', {class: 'who'}, el('b', {}, source.label),
-        el('span', {class: `role ${cv ? 'cv' : 'peer'}`}, cv ? '评估对象' : source.part_of ? `同行 · 并入 ${sourceOf(source.part_of).short}` : '同行')),
-      el('div', {class: 'what'}, source.description,
+    const parts = [source, ...data.sources.filter((other) => other.part_of === source.id)];
+    const found = findings.filter((finding) => finding.found_by.includes(source.id)).length;
+    const links = [...new Map(parts.flatMap((part) => part.links || []).map((item) => [item.url, item])).values()];
+    const updated = parts.map((part) => part.updated_at).filter(Boolean).sort().pop();
+    return el('div', {class: `source-row${cv ? ' cv' : ''}`},
+      el('div', {class: 'who'}, el('b', {}, source.label), el('span', {class: `role ${cv ? 'cv' : 'peer'}`}, cv ? '评估对象' : '同行')),
+      el('div', {class: 'what'}, parts.map((part) => part.description).filter(Boolean).join(''),
         cv ? ` 已验证 ${verified} 个算法，其中 ${done} 个的发现已整理完成。` : '',
-        source.links?.length ? el('div', {class: 'links'}, source.links.map((item) =>
+        links.length ? el('div', {class: 'links'}, links.map((item) =>
           el('a', {href: item.url, target: '_blank', rel: 'noopener'}, `${item.label} ↗`))) : null),
-      el('div', {class: 'when'}, el('b', {}, `${found} 项发现`), `${source.items} 条原始记录`, el('br'),
-        source.updated_at ? `更新于 ${dateTime(source.updated_at)}` : ''));
+      el('div', {class: 'when'}, el('b', {}, `${found} 项发现`), `${parts.reduce((sum, part) => sum + part.items, 0)} 条原始记录`, el('br'),
+        updated ? `更新于 ${dateTime(updated)}` : ''));
   }));
 }
 
@@ -294,11 +298,11 @@ function itemBlock(item, row) {
   const title = item.author || (item.title ? `${named ? `${item.id}：` : ''}${item.title}` : item.id);
   const long = !cv && (item.text || '').length > 900 && (item.summary || item.facts?.length);
   return el('article', {class: `item${cv ? ' cv' : ''} level-${Math.min(item.level || 1, 4)}`},
-    el('header', {}, el('span', {class: 'kind'}, source.short), item.type_label ? el('span', {class: 'badge ok'}, item.type_label) : null,
+    el('header', {}, el('span', {class: 'kind'}, groupOf(item.source).short), item.type_label ? el('span', {class: 'badge ok'}, item.type_label) : null,
       el('b', {}, inline(title)),
       el('span', {class: 'meta'}, [item.date, item.repeats > 1 ? `同一内容发了 ${item.repeats} 次` : '', item.parent && item.level > 1 ? '回复' : '',
         item.elsewhere ? `发在 ${item.elsewhere} 的讨论串` : ''].filter(Boolean).join(' · ')),
-      item.url ? el('a', {href: item.url, target: '_blank', rel: 'noopener'}, '原文 ↗') : null,
+      item.url ? el('a', {href: item.url, target: '_blank', rel: 'noopener'}, `${source.part_of ? source.short : '原文'} ↗`) : null,
       (item.links || []).map(([label, url]) => el('a', {href: url, target: '_blank', rel: 'noopener'}, `${label} ↗`))),
     item.match_note ? el('p', {class: 'remark same'}, `归并说明：${item.match_note}`) : null,
     item.attachments?.length ? el('p', {class: 'remark'}, '附件：', item.attachments.map((file, index) =>
@@ -322,7 +326,8 @@ function verdict(finding) {
 function findingDetail(row, finding) {
   const data = view.data;
   const response = data.responses[finding.response] || finding.response;
-  const groups = data.sources.map((source) => [source, finding.items.filter((item) => item.source === source.id)]).filter(([, items]) => items.length);
+  const groups = data.sources.filter((source) => !source.part_of)
+    .map((source) => [source, finding.items.filter((item) => groupOf(item.source).id === source.id)]).filter(([, items]) => items.length);
   return el('div', {class: 'finding-detail'},
     el('section', {}, verdict(finding)),
     el('section', {}, finding.summary ? markdown(finding.summary, 'summary') : el('p', {class: 'note'}, '这一项还没有整理摘要，下面是原文。'),

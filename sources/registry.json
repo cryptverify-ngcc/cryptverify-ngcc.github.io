@@ -46,7 +46,7 @@
    "part_of": "ngcc",
    "label": "ngcc-harness 的 pseudocode.md",
    "short": "pseudocode.md",
-   "description": "ngcc-harness 各算法目录下 pseudocode.md 的“Implementation vs specification”一节，记录了对照规范与实现时发现的差异和缺陷，其中不少没有清单编号；逐条阅读后用中文转述。",
+   "description": "另外，ngcc-harness 各算法目录下 pseudocode.md 的“Implementation vs specification”一节，记录了对照规范与实现时发现的差异和缺陷，其中不少没有清单编号；逐条阅读后用中文转述。",
    "adapter": "file",
    "default_scope": "documentation",
    "links": [
