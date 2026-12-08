@@ -419,7 +419,7 @@ function candidateSection(row) {
     notes.length ? el('p', {class: 'candidate-note'}, notes.join('；')) : null,
     findings.length ? findings.map((finding) => findingRow(row, finding)) : el('p', {class: 'none'}, '各来源都没有发现。'),
     !filtering() && row.other.length ? el('details', {class: 'other'},
-      el('summary', {}, `不属于发现的留言（${row.other.reduce((sum, group) => sum + group.items.length, 0)} 条）`),
+      el('summary', {}, `不计为发现的条目（${row.other.reduce((sum, group) => sum + group.items.length, 0)} 条）`),
       row.other.map((group) => el('div', {class: 'group'}, el('p', {}, group.note), group.items.map((item) => itemBlock(item, row))))) : null);
 }
 
@@ -437,8 +437,8 @@ function renderMethod() {
   const data = view.data;
   const p = (...children) => el('p', {}, ...children);
   $('method-text').replaceChildren(
-    p(el('b', {}, '怎样算一项发现。'), '每个来源的原始记录（一条论坛留言、清单里的一条、论文的一条结论、CryptVerify 发现报告里的一条）先按算法归拢，再逐条阅读、按内容归并：'
-      + '说的是同一个问题的并成一项发现，并写出中文标题和摘要；不报告任何问题的留言（致谢、版本公告）单独列在算法末尾。归并是人工与模型阅读后的判断，每项发现都保留全部原文和链接可供核对。'),
+    p(el('b', {}, '怎样算一项发现。'), '每个来源的原始记录（一条论坛留言、清单里的一条、ePrint 论文的一条结论、CryptVerify 发现报告里的一条）先按算法归拢，再逐条阅读、按内容归并：'
+      + '说的是同一个问题的并成一项发现，并写出中文标题和摘要；不报告任何问题的留言（致谢、版本公告），以及经核对不构成缺陷的条目（例如 ICCS 的 API 说明已有约定的字节内位序），单独列在算法末尾并写明原因，不计入统计。同一来源把同一处缺口分列成几条的，并为一项。归并是人工与模型阅读后的判断，每项发现都保留全部原文和链接可供核对。'),
     p(el('b', {}, '怎样判定归属。'), mark('first'), 'CryptVerify 首次发现：CryptVerify 报告了这一项，且没有任何同行来源报告，或同行的报告日期都晚于 CryptVerify。',
       mark('also'), 'CryptVerify 同样发现：同行先报告（或日期不明），CryptVerify 的验证也得到了同一项。',
       mark('peer'), '同行发现：只有同行报告。日期取各来源自己标注的日期；CryptVerify 的日期是该算法验证完成的日期。'),

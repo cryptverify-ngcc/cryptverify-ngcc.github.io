@@ -55,9 +55,9 @@
   },
   {
    "id": "paper",
-   "label": "MechCrypto 论文（ePrint 2026/3050）",
-   "short": "论文",
-   "description": "MechCrypto: Agent-Assisted Cryptanalysis of the First-Round NGCC Candidates。取自论文的结果仓库：results.csv 给出每个候选算法的一条主要结论，各算法目录下有适用范围与条件（README.md）和完整结果（result.pdf）。",
+   "label": "ePrint 论文与报告",
+   "short": "ePrint",
+   "description": "发表在 IACR ePrint 上的 NGCC 第一轮评估论文与报告：MechCrypto（2026/3050）、Saarinen 与 Ding 的两个月独立评估报告（2026/3132）、Saarinen 的首周报告（2026/2266）。逐条收录的是 MechCrypto 结果仓库的内容：results.csv 给出每个候选算法的一条主要结论，各算法目录下有适用范围与条件（README.md）和完整结果（result.pdf）。Saarinen 与 Ding 两份报告的发现清单即 ngcc.dev 的清单，各条归在“ngcc.dev 安全报告”下，不重复计数。",
    "adapter": "table",
    "url": "https://raw.githubusercontent.com/MechMath/NGCC-results/main/results.csv",
    "columns": {"id": "candidate_id", "candidate": "candidate_id", "title": "result", "summary": "result", "scope": "layer"},
@@ -71,11 +71,13 @@
                   ["结果目录", "https://github.com/MechMath/NGCC-results/tree/main/{path}"]],
    "enrich": {"url": "https://raw.githubusercontent.com/MechMath/NGCC-results/main/{path}/README.md",
               "section": "Scope and conditions", "fact": "适用范围与条件", "after": "结论"},
-   "candidate_link": {"label": "论文结果", "url": "https://github.com/MechMath/NGCC-results/tree/main/{path}"},
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。",
+   "candidate_link": {"label": "MechCrypto 结果", "url": "https://github.com/MechMath/NGCC-results/tree/main/{path}"},
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。",
    "links": [
-    {"label": "论文", "url": "https://eprint.iacr.org/2026/3050"},
-    {"label": "结果仓库", "url": "https://github.com/MechMath/NGCC-results"}
+    {"label": "MechCrypto（2026/3050）", "url": "https://eprint.iacr.org/2026/3050"},
+    {"label": "MechCrypto 结果仓库", "url": "https://github.com/MechMath/NGCC-results"},
+    {"label": "Saarinen–Ding 报告（2026/3132）", "url": "https://eprint.iacr.org/2026/3132"},
+    {"label": "Saarinen 首周报告（2026/2266）", "url": "https://eprint.iacr.org/2026/2266"}
    ]
   }
  ]

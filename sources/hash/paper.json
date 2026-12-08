@@ -1,7 +1,7 @@
 {
  "source": "paper",
  "family": "hash",
- "updated_at": "2026-12-04T06:59:19Z",
+ "updated_at": "2026-12-08T15:31:46Z",
  "items": [
   {
    "candidate": "AFS-TrEDM",
@@ -38,7 +38,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-01_AFS-TrEDM"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "AXIS",
@@ -75,7 +75,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-02_AXIS"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "C Hash",
@@ -112,7 +112,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-03_C-Hash"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "CHAMP",
@@ -149,7 +149,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-04_CHAMP"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "uHash",
@@ -186,7 +186,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-05_uHash"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Cuishen",
@@ -223,7 +223,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-06_Cuishen"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Dragon",
@@ -260,7 +260,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-07_Dragon-Hash-Family"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Duet",
@@ -297,7 +297,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-08_Duet"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Eijen",
@@ -334,7 +334,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-09_Eijen"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "FEILIAN",
@@ -371,7 +371,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-10_FEILIAN"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Garnet",
@@ -404,7 +404,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-11_Garnet"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "JuziHash",
@@ -441,7 +441,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-13_JuziHash"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Laurus",
@@ -478,7 +478,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-14_Laurus"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Litchi",
@@ -515,7 +515,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-15_Litchi"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "LLH",
@@ -548,7 +548,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-16_LLH"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "MasterCube",
@@ -585,7 +585,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-17_MasterCube"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Megascon",
@@ -622,7 +622,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-18_MEGASCON"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "MoFang",
@@ -659,7 +659,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-19_MoFang-Hash-Function"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Mozi",
@@ -692,7 +692,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-20_MOZI"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Neulaser",
@@ -729,7 +729,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-21_Neulaser"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "QuantaSylva",
@@ -766,7 +766,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-24_QuantaSylva-Hash-QSH"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "TaiChi",
@@ -799,7 +799,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-25_TaiChi"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "CHIME",
@@ -836,7 +836,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-26_The-Hash-Function-CHIME"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Vedak",
@@ -873,7 +873,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-27_Vedak"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "XRH-1",
@@ -906,7 +906,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-28_The-XRH-1-Hash-Function"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "XRH-2",
@@ -943,7 +943,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-29_The-XRH-2-Hash-Function"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "ZC-DM",
@@ -976,7 +976,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-30_ZC-DM"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "ZC-DMC",
@@ -1013,7 +1013,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-31_The-ZC-DMC-Hash-Function"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "ZC-EDMC",
@@ -1050,7 +1050,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-32_ZC-EDMC"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Thunder",
@@ -1087,7 +1087,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-33_Thunder-Hash-Family"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "WChain",
@@ -1124,7 +1124,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-34_WChain-Hash-Function"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   },
   {
    "candidate": "Wish",
@@ -1157,7 +1157,7 @@
      "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-35_Wish"
     ]
    ],
-   "remark": "论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文。"
+   "remark": "MechCrypto 论文对每个候选算法只给出一条主要结论，以上为结果仓库的原文；result.pdf 里另记的次要结论与 CryptVerify 的发现相同时，归在对应的发现下并注明。"
   }
  ]
 }

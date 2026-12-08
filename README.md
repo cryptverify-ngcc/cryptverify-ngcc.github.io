@@ -1,9 +1,9 @@
 # CryptVerify 对 NGCC 候选算法的评估汇总
 
-https://cryptcode-verif.github.io/
+https://cryptverify-ngcc.github.io/
 
 用 NGCC 第一轮候选算法检验 CryptVerify 的形式化验证能力。页面把 CryptVerify 在验证中得到的发现，与同行公开的发现
-（NGCC 公开评论论坛、ngcc.dev 安全报告、MechCrypto 论文等）逐项比对，每项发现归入三类之一：
+（NGCC 公开评论论坛、ngcc.dev 安全报告、ePrint 上的论文与报告等）逐项比对，每项发现归入三类之一：
 
 | 标记 | 归属 | 判定 |
 |---|---|---|
@@ -110,6 +110,10 @@ python3 -m harness match --with "claude -p"   # 或者：把每个算法的 work
 ```
 
 - `same`：并入已有发现；`new`：单独成一项（`{}` 表示标题、摘要取条目自己的）；`other`：不报告任何问题的留言。
+  `other` 也用于经核对不构成缺陷的条目（包括 CryptVerify 的条目），写明原因，页面列在该算法末尾，不计入统计。
+- 归并前先核对：CryptVerify 的条目要对照设计文档、参考实现和 ICCS 的 API 说明（各提交包里的 README.txt）确认成立；
+  “首次发现”要读过同行的原文（MechCrypto 的 result.pdf 里还有主要结论之外的次要结论）确认没有人报告过；
+  同一来源把同一处缺口分列成几条的并为一项。
 - CryptVerify 的新条目并入同行已有的发现即 ◆ 同样发现，`new` 则是 ★ 首次发现。
 - `set.missed`：同行发现而 CryptVerify 未报告的原因，`kind` 的取值见 `harness/core.py` 的 `MISSED`。
   其中 `escaped` 表示漏判（问题在证明覆盖范围内而验证没有发现），页面的“漏判”数字就是它的条数。

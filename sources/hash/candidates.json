@@ -20,7 +20,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-01/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-01_AFS-TrEDM"
    }
   }
@@ -46,7 +46,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-02/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-02_AXIS"
    }
   }
@@ -72,7 +72,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-03/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-03_C-Hash"
    }
   }
@@ -98,7 +98,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-04/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-04_CHAMP"
    }
   }
@@ -124,7 +124,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-05/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-05_uHash"
    }
   }
@@ -150,7 +150,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-06/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-06_Cuishen"
    }
   }
@@ -176,7 +176,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-07/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-07_Dragon-Hash-Family"
    }
   }
@@ -202,7 +202,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-08/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-08_Duet"
    }
   }
@@ -228,7 +228,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-09/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-09_Eijen"
    }
   }
@@ -254,7 +254,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-10/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-10_FEILIAN"
    }
   }
@@ -280,7 +280,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-11/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-11_Garnet"
    }
   }
@@ -328,7 +328,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-13/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-13_JuziHash"
    }
   }
@@ -354,7 +354,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-14/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-14_Laurus"
    }
   }
@@ -380,7 +380,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-15/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-15_Litchi"
    }
   }
@@ -406,7 +406,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-16/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-16_LLH"
    }
   }
@@ -432,7 +432,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-17/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-17_MasterCube"
    }
   }
@@ -458,7 +458,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-18/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-18_MEGASCON"
    }
   }
@@ -484,7 +484,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-19/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-19_MoFang-Hash-Function"
    }
   }
@@ -510,7 +510,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-20/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-20_MOZI"
    }
   }
@@ -536,7 +536,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-21/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-21_Neulaser"
    }
   }
@@ -606,7 +606,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-24/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-24_QuantaSylva-Hash-QSH"
    }
   }
@@ -632,7 +632,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-25/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-25_TaiChi"
    }
   }
@@ -658,7 +658,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-26/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-26_The-Hash-Function-CHIME"
    }
   }
@@ -684,7 +684,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-27/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-27_Vedak"
    }
   }
@@ -710,7 +710,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-28/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-28_The-XRH-1-Hash-Function"
    }
   }
@@ -736,7 +736,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-29/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-29_The-XRH-2-Hash-Function"
    }
   }
@@ -762,7 +762,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-30/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-30_ZC-DM"
    }
   }
@@ -788,7 +788,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-31/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-31_The-ZC-DMC-Hash-Function"
    }
   }
@@ -814,7 +814,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-32/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-32_ZC-EDMC"
    }
   }
@@ -840,7 +840,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-33/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-33_Thunder-Hash-Family"
    }
   }
@@ -866,7 +866,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-34/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-34_WChain-Hash-Function"
    }
   }
@@ -892,7 +892,7 @@
     "url": "https://github.com/ngcc-dev/ngcc-harness/blob/main/hash-35/pseudocode.md"
    },
    "paper": {
-    "label": "论文结果",
+    "label": "MechCrypto 结果",
     "url": "https://github.com/MechMath/NGCC-results/tree/main/hash-function/hash-35_Wish"
    }
   }
